@@ -51,6 +51,10 @@ model Pendaftaran {
   patientType            String   @default("Umum")
   patientStatus          String   @default("Baru")
   noIdentitas            String?
+  noKartuAsuransi        String?
+  fotoKartuAsuransi      String?  @db.Text
+  fotoKTP                String?  @db.Text
+  fotoRujukan            String?  @db.Text
   selectedPoli           String?  @default("Poli Spesialis / Umum")
   selectedDoctorId       String   @default("LDP")
   selectedDoctorName     String?  @default("dr. Luty Diah Prahmani, Sp.A")
@@ -63,10 +67,22 @@ model Pendaftaran {
   buktiTransferDikirim   Boolean  @default(false)
   kodeBooking            String?
   antrian                String?
+  estimasiLayanan        String?
   simrsPending           Boolean  @default(false)
   adminNotes             String?  @db.Text
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
+}
+
+model Patient {
+  id             String    @id @default(uuid())
+  phone          String    @unique
+  name           String
+  noIdentitas    String?   @unique
+  missedCount    Int       @default(0)
+  blockedUntil   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model HospitalInfo {
@@ -77,6 +93,7 @@ model HospitalInfo {
   email            String
   whatsapp         String
   accreditation    String
+  mcuAccreditation String?  @default("ISO 9001:2015")
   logo             String?  @db.Text
   youtubeChannelId String?
   updatedAt        DateTime @updatedAt
@@ -87,6 +104,8 @@ model Polyclinic {
   name              String
   status            String
   price             Int      @default(135000)
+  isMcu             Boolean  @default(false)
+  accreditation     String?  @default("ISO 9001:2015")
   activeSinceDate   String?
   inactiveSinceDate String?
 }
@@ -111,6 +130,8 @@ model Doctor {
   bio               String? @db.Text
   image             String? @db.Text
   status            String  @default("Aktif")
+  isClosed          Boolean @default(false)
+  maxQuota          Int     @default(50)
   gradGradDate      String?
   licenseNumber     String?
   specGradDate      String?
@@ -119,6 +140,16 @@ model Doctor {
   leaveFromDate     String?
   leaveToDate       String?
   schedule          Json?
+}
+
+model BankAccount {
+  id          String   @id @default(uuid())
+  bankName    String
+  accountNumber String
+  accountHolder String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Room {
@@ -259,6 +290,35 @@ model KpiRecord {
   updatedAt  DateTime @updatedAt
   
   @@unique([kpiCode, metricKey, periodDate])
+}
+
+model ClinicService {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  image       String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Facility {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  image       String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CommunityClub {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  content     Json?
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
 }
 
 model AuditLog {

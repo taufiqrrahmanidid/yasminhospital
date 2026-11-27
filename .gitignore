@@ -38,18 +38,20 @@ uploads/
 tmp/
 temp/
 
-# Database
+# Database dump / backup (simpan lokal, jangan push)
 *.db
 *.sqlite
 *.sqlite3
 *.sql
 *.dump
 *.sql.gz
+backups/
 
 # Arsip
 *.zip
 *.tar
 *.tar.gz
+*.pdf
 
 # Cache
 .cache/
@@ -68,6 +70,7 @@ backend/prisma/generated/
 audit_backend.json
 audit_frontend.json
 server_routes.txt
+ecosystem.config.js
 
 # TLS certificates (dev/self-signed atau production) — JANGAN commit private key
 certs/
@@ -75,5 +78,9 @@ certs/
 # Security test
 /backend/__tests__
 
-# Documentation
-DOKUMENTASI.md
+# Misc scratch files
+AdminDashboard.txt
+seed_banks.js
+
+#Info / docs lokal
+*.md

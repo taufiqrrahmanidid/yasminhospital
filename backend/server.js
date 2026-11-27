@@ -39,6 +39,35 @@ function generateBookingCode() {
     return code;
 }
 
+// HELPER: Auto-generate strong 8-character passcode
+function generateSecurePasscode() {
+    return crypto.randomBytes(4).toString('hex'); // 8 hex chars
+}
+
+// HELPER: Cek blokir pasien (3x tidak hadir)
+async function checkPatientBlock(phone) {
+    const patient = await prisma.patient.findUnique({ where: { phone } });
+    if (patient && patient.missedCount >= 3) {
+        if (patient.blockedUntil && patient.blockedUntil > new Date()) {
+            return { blocked: true, until: patient.blockedUntil };
+        }
+    }
+    return { blocked: false };
+}
+
+// HELPER: Estimasi layanan (60 menit per pasien)
+function calculateEstimation(selectedTimeSlot, antrian) {
+    // Format "08:00 - 12:00"
+    const [start, end] = selectedTimeSlot.split('-').map(s => s.trim());
+    const [startH, startM] = start.split(':').map(Number);
+    const queueIndex = parseInt(antrian.split('-')[1] || '0', 10);
+
+    // Estimasi: jam + (index - 1) * 1 jam
+    const targetH = startH + (queueIndex - 1);
+    return `${String(targetH).padStart(2, '0')}:00 - ${String(targetH + 1).padStart(2, '0')}:00`;
+}
+
+
 // Pastikan antrean (QueueLog) ada untuk pendaftaran yang sudah diverifikasi/dijadwalkan
 async function ensureQueueLog(pendaftaranId, polyclinic, queueNumber) {
     if (!queueNumber) return;
@@ -168,8 +197,9 @@ app.post('/api/auth/login', loginLimiter, validateBody(loginSchema), async (req,
         );
         res.cookie('access_token', token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            secure: false,
+            sameSite: 'lax',
+            path: '/',
             maxAge: 8 * 60 * 60 * 1000
         });
         await logActivity(req, 'LOGIN', 'AdminUser', user.id, { login_time: new Date().toISOString() }, user.email);
@@ -237,7 +267,7 @@ app.post('/api/admin/users', requireAuth, requireRole('Master', 'SuperUser'), ad
 app.put('/api/admin/users/:id', requireAuth, requireRole('Master', 'SuperUser'), async (req, res) => {
     try {
         const { name, role, permissions, password } = req.body;
-        
+
         const targetUser = await prisma.adminUser.findUnique({ where: { id: req.params.id } });
         if (!targetUser) return res.status(404).json({ error: 'User tidak ditemukan.' });
 
@@ -247,7 +277,7 @@ app.put('/api/admin/users/:id', requireAuth, requireRole('Master', 'SuperUser'),
         }
 
         const updateData = { name, role, permissions: Array.isArray(permissions) ? permissions : [] };
-        
+
         // Jika password diisi, hash dan update. Jika kosong, biarkan password lama.
         if (password && password.trim() !== '') {
             if (password.length < 12) {
@@ -275,7 +305,7 @@ app.delete('/api/admin/users/:id', requireAuth, requireRole('Master', 'SuperUser
         }
         const targetUser = await prisma.adminUser.findUnique({ where: { id: req.params.id } });
         if (!targetUser) return res.status(404).json({ error: 'User tidak ditemukan.' });
-        
+
         // Jika yang menghapus adalah SuperUser, dan targetnya adalah Master, tolak!
         if (req.admin.role === 'SuperUser' && targetUser.role === 'Master') {
             return res.status(403).json({ error: 'Direktur tidak dapat menghapus akun Master/Developer.' });
@@ -343,7 +373,7 @@ app.get('/api/admin/settings', requireAuth, requireRole('Master', 'SuperUser'), 
 app.get('/api/admin/audit-logs', requireAuth, requireRole('Master', 'SuperUser'), async (req, res) => {
     try {
         const { limit, action, search } = req.query;
-        
+
         let whereClause = {};
         if (action && action !== 'all') whereClause.action = action;
         if (search) {
@@ -359,7 +389,7 @@ app.get('/api/admin/audit-logs', requireAuth, requireRole('Master', 'SuperUser')
             orderBy: { createdAt: 'desc' },
             take: limit ? parseInt(limit) : 100 // Default 100 data terakhir
         });
-        
+
         res.json(logs);
     } catch (err) {
         console.error('[GET AUDIT LOGS ERROR]', err);
@@ -445,7 +475,7 @@ app.post('/api/admin/verify-device', deviceLimiter, async (req, res) => {
         }
 
         const totalDevices = await prisma.adminDeviceLicense.count();
-        const isFirstDevice = totalDevices === 0; 
+        const isFirstDevice = totalDevices === 0;
 
         const license = await prisma.adminDeviceLicense.upsert({
             where: { deviceHash },
@@ -454,18 +484,18 @@ app.post('/api/admin/verify-device', deviceLimiter, async (req, res) => {
                 deviceHash,
                 deviceName: deviceName || (isFirstDevice ? 'PC Master (Developer)' : `PC Baru (Menunggu ACC)`),
                 adminEmail: adminEmail || 'admin@rsyasmin.id',
-                isAllowed: isFirstDevice 
+                isAllowed: isFirstDevice
             }
         });
 
         // Jika belum diizinkan, tapi punya token valid (misal sedang login sebagai Master), izinkan
         if (!license.isAllowed && !hasValidToken) {
-            return res.status(403).json({ 
-                authorized: false, 
-                error: 'AKSES DITOLAK: Perangkat ini belum terdaftar. Silakan setujui di menu Lisensi Perangkat.' 
+            return res.status(403).json({
+                authorized: false,
+                error: 'AKSES DITOLAK: Perangkat ini belum terdaftar. Silakan setujui di menu Lisensi Perangkat.'
             });
         }
-        
+
         res.json({ authorized: true, deviceName: license.deviceName });
     } catch (err) {
         console.error('[VERIFY DEVICE ERROR]', err);
@@ -497,6 +527,112 @@ app.patch('/api/admin/devices/:id/toggle', requireAuth, requireRole('Master'), a
         res.status(500).json({ error: 'Kesalahan internal server.' });
     }
 });
+// ============================================================
+// FACILITIES (CMS Umum RS)
+// ============================================================
+app.get('/api/facilities', async (req, res) => {
+    try {
+        const facilities = await prisma.facility.findMany({ where: { isActive: true } });
+        res.json(facilities);
+    } catch (err) {
+        console.error('[FACILITIES GET ERROR]', err);
+        res.status(500).json({ error: 'Gagal ambil data fasilitas.' });
+    }
+});
+
+app.post('/api/admin/facilities', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { name, description, image } = req.body;
+        const facility = await prisma.facility.create({
+            data: { name, description, image }
+        });
+        await logActivity(req, 'CREATE_FACILITY', 'Facility', facility.id, { name });
+        res.json(facility);
+    } catch (err) {
+        console.error('[FACILITIES CREATE ERROR]', err);
+        res.status(500).json({ error: 'Gagal membuat fasilitas.' });
+    }
+});
+
+app.patch('/api/admin/facilities/:id', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, description, image, isActive } = req.body;
+        const facility = await prisma.facility.update({
+            where: { id },
+            data: { name, description, image, isActive }
+        });
+        await logActivity(req, 'UPDATE_FACILITY', 'Facility', id, { name });
+        res.json(facility);
+    } catch (err) {
+        console.error('[FACILITIES UPDATE ERROR]', err);
+        res.status(500).json({ error: 'Gagal update fasilitas.' });
+    }
+});
+
+
+
+// ============================================================
+// BANK ACCOUNTS (CMS Umum RS - Rekening CSO)
+// ============================================================
+app.get('/api/admin/banks', async (req, res) => {
+    try {
+        const banks = await prisma.bankAccount.findMany({ where: { isActive: true } });
+        res.json(banks);
+    } catch (err) {
+        console.error('[BANKS GET ERROR]', err);
+        res.status(500).json({ error: 'Gagal ambil data rekening.' });
+    }
+});
+
+app.post('/api/admin/banks', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { bankName, accountNumber, accountHolder } = req.body;
+        if (!bankName || !accountNumber || !accountHolder) {
+            return res.status(400).json({ error: 'Nama bank, nomor rekening, dan pemilik wajib diisi.' });
+        }
+        const bank = await prisma.bankAccount.create({
+            data: { bankName, accountNumber, accountHolder }
+        });
+        await logActivity(req, 'CREATE_BANK_ACCOUNT', 'BankAccount', bank.id, { bankName });
+        res.json(bank);
+    } catch (err) {
+        console.error('[BANKS CREATE ERROR]', err);
+        res.status(500).json({ error: 'Gagal membuat rekening.' });
+    }
+});
+
+app.patch('/api/admin/banks/:id', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { bankName, accountNumber, accountHolder, isActive } = req.body;
+        const bank = await prisma.bankAccount.update({
+            where: { id },
+            data: { bankName, accountNumber, accountHolder, isActive }
+        });
+        await logActivity(req, 'UPDATE_BANK_ACCOUNT', 'BankAccount', id, { bankName });
+        res.json(bank);
+    } catch (err) {
+        console.error('[BANKS UPDATE ERROR]', err);
+        res.status(500).json({ error: 'Gagal update rekening.' });
+    }
+});
+
+app.delete('/api/admin/banks/:id', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { id } = req.params;
+        await prisma.bankAccount.update({
+            where: { id },
+            data: { isActive: false }
+        });
+        await logActivity(req, 'DELETE_BANK_ACCOUNT', 'BankAccount', id, {});
+        res.json({ success: true });
+    } catch (err) {
+        console.error('[BANKS DELETE ERROR]', err);
+        res.status(500).json({ error: 'Gagal nonaktifkan rekening.' });
+    }
+);
+
 
 // ============================================================
 // ARTICLES
@@ -528,12 +664,12 @@ app.post('/api/articles', requireAuth, requirePermission('ACTION_WRITE_ARTICLE')
         if (!data.title || !data.content) {
             return res.status(400).json({ error: 'Judul dan konten wajib diisi.' });
         }
-        
+
         const baseSlug = String(data.title)
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/(^-|-$)+/g, '');
-            
+
         let slug = baseSlug;
         let count = 1;
         while (await prisma.article.findUnique({ where: { slug } })) {
@@ -541,8 +677,8 @@ app.post('/api/articles', requireAuth, requirePermission('ACTION_WRITE_ARTICLE')
         }
 
         // Explicit mapping untuk menghindari Prisma error
-        const newArticle = await prisma.article.create({ 
-            data: { 
+        const newArticle = await prisma.article.create({
+            data: {
                 title: data.title,
                 slug: slug,
                 content: data.content,
@@ -550,7 +686,7 @@ app.post('/api/articles', requireAuth, requirePermission('ACTION_WRITE_ARTICLE')
                 coverImage: data.coverImage || null,
                 author: data.author || 'Admin',
                 isPublished: true
-            } 
+            }
         });
         await logActivity(req, 'CREATE_ARTICLE', 'Article', newArticle.id, { title: newArticle.title });
         res.json({ success: true, article: newArticle });
@@ -616,10 +752,16 @@ app.delete('/api/articles/:id', requireAuth, requirePermission('ACTION_DELETE_AR
 // ============================================================
 app.post('/api/invite-link', requireAuth, requirePermission('MENU_PENDAFTARAN'), adminWriteLimiter, async (req, res) => {
     try {
-        const { patientName, phone, passcode, durationHours, adminEmail } = req.body;
-        if (!patientName || !phone || !passcode) {
-            return res.status(400).json({ error: 'Nama, telepon, dan passcode wajib diisi.' });
+        let { patientName, phone, passcode, durationHours, adminEmail } = req.body;
+        if (!patientName || !phone) {
+            return res.status(400).json({ error: 'Nama dan telepon wajib diisi.' });
         }
+
+        // Auto-generate passcode jika tidak ada (Security Standard Rumah Sakit)
+        if (!passcode) {
+            passcode = generateSecurePasscode();
+        }
+
         if (typeof passcode !== 'string' || passcode.length < 6) {
             return res.status(400).json({ error: 'Passcode minimal 6 karakter.' });
         }
@@ -743,7 +885,7 @@ app.post('/api/patient/login', patientLoginLimiter, async (req, res) => {
             where: { noIdentitas: cleanNik },
             orderBy: { createdAt: 'desc' }
         });
-        
+
         if (!latestRecord) return res.status(404).json({ error: 'NIK ini belum terdaftar di sistem kami.' });
 
         // 1. Ambil invite TERBARU tanpa filter 'not: null' agar terhindar dari error Prisma
@@ -751,7 +893,7 @@ app.post('/api/patient/login', patientLoginLimiter, async (req, res) => {
             where: { phone: latestRecord.phone },
             orderBy: { createdAt: 'desc' }
         });
-        
+
         // 2. Cek manual apakah hash-nya ada dan cocok
         if (!invite || !invite.passcodeHash) {
             return res.status(401).json({ error: 'Kata sandi akun salah.' });
@@ -811,7 +953,7 @@ app.get('/api/patient/ticket/:id', requirePatientAuth, async (req, res) => {
 // ============================================================
 app.post('/api/pendaftaran/validate-step5', submitLimiter, (req, res) => res.json({ valid: true }));
 
-// 2. Terapkan di Submit Pendaftaran (Ganti validasi manual yang panjang)
+// 2. Terapkan di Submit Pendaftaran
 const submitSchema = z.object({
     token: z.string().min(1),
     payload: z.object({
@@ -819,16 +961,18 @@ const submitSchema = z.object({
         phone: z.string().min(8).max(20),
         patientType: z.string().max(20).optional().nullable(),
         patientStatus: z.string().max(20).optional().nullable(),
-        nik: z.string().max(20).optional().nullable(),
         noIdentitas: z.string().max(20).optional().nullable(),
-        bpjsNumber: z.string().max(30).optional().nullable(),
-        insuranceProvider: z.string().max(50).optional().nullable(),
-        insuranceNumber: z.string().max(30).optional().nullable(),
-        companyPartner: z.string().max(50).optional().nullable(),
-        companyCardNumber: z.string().max(30).optional().nullable(),
+        noKartuAsuransi: z.string().max(100).optional().nullable(),
+        // Mendukung penamaan frontend maupun database
+        fotoKartuAsuransi: z.string().optional().nullable(),
+        insuranceFile: z.string().optional().nullable(),
+        fotoKTP: z.string().optional().nullable(),
+        ktpFile: z.string().optional().nullable(),
+        fotoRujukan: z.string().optional().nullable(),
+        rujukanFile: z.string().optional().nullable(),
         selectedPoli: z.string().max(100).optional().nullable(),
         selectedDoctorId: z.string().max(50).optional().nullable(),
-        selectedDoctorName: z.string().max(100).optional().nullable(),
+        selectedDoctorName: z.string().max(100).optional(),
         selectedDate: z.string(),
         selectedTimeSlot: z.string(),
         metodePembayaran: z.enum(['transfer', 'bayar_di_loket']),
@@ -837,6 +981,7 @@ const submitSchema = z.object({
         buktiTransferImage: z.string().optional().nullable()
     })
 });
+
 app.post('/api/pendaftaran/submit-token', submitLimiter, validateBody(submitSchema), async (req, res) => {
     try {
         const { token, payload } = req.body;
@@ -844,71 +989,66 @@ app.post('/api/pendaftaran/submit-token', submitLimiter, validateBody(submitSche
             return res.status(400).json({ error: 'Payload tidak valid.' });
         }
 
-        // === Validasi input ===
         const name = String(payload.patientName || '').trim().slice(0, 100);
         const phone = String(payload.phone || '').replace(/\D/g, '').slice(0, 20);
-        // NIK 16 digit (untuk validasi), sedangkan noIdentitas menyimpan NIK (baru) / No RM (lama)
-        const nik = String(payload.nik || '').replace(/\D/g, '');
-        const noIdentitas = String(payload.noIdentitas || payload.nik || '').trim();
+        const noIdentitas = String(payload.noIdentitas || '').trim();
 
         if (!name) return res.status(400).json({ error: 'Nama pasien wajib diisi.' });
         if (!phone) return res.status(400).json({ error: 'Nomor HP wajib diisi.' });
-        if (nik && !/^\d{16}$/.test(nik)) {
-            return res.status(400).json({ error: 'NIK harus 16 digit angka.' });
-        }
-        if (!payload.selectedDate || !payload.selectedTimeSlot) {
-            return res.status(400).json({ error: 'Jadwal kunjungan wajib diisi.' });
+
+        const blockCheck = await checkPatientBlock(phone);
+        if (blockCheck.blocked) {
+            return res.status(403).json({ error: `Pendaftaran online diblokir hingga ${new Date(blockCheck.until).toLocaleString()}.` });
         }
 
-        const allowedPayment = ['transfer', 'bayar_di_loket'];
-        const metode = allowedPayment.includes(payload.metodePembayaran)
-            ? payload.metodePembayaran : 'transfer';
-
-        // === 1. Simpan ke Database Lokal (Transaksi) ===
         const result = await prisma.$transaction(async (tx) => {
-            let invite = null;
             if (token) {
                 const claimed = await tx.registrationInvite.updateMany({
                     where: { token, isUsed: false, expiresAt: { gt: new Date() } },
                     data: { isUsed: true }
                 });
                 if (claimed.count !== 1) throw new Error('TOKEN_INVALID');
-                invite = await tx.registrationInvite.findUnique({ where: { token } });
             }
 
-            const poliRecord = await tx.polyclinic.findFirst({ where: { name: payload.selectedPoli } });
-            const biayaFinal = poliRecord && poliRecord.price ? poliRecord.price : 135000;
-
             const uniqueId = 'YSM-' + crypto.randomInt(100000, 1000000);
-            return tx.pendaftaran.create({
+            const hasTransferProof = payload.metodePembayaran === 'transfer' && Boolean(payload.buktiTransferImage);
+
+            const pendaftaran = await tx.pendaftaran.create({
                 data: {
                     id: uniqueId,
-                    source: 'link_webapp',
-                    status: 'baru',
                     patientName: name,
                     phone: phone,
                     patientType: payload.patientType || 'Umum',
                     patientStatus: payload.patientStatus || 'Baru',
                     noIdentitas: noIdentitas || null,
+                    noKartuAsuransi: payload.noKartuAsuransi || null,
+                    // Mapping file dokumen ke kolom Prisma
+                    fotoKTP: payload.fotoKTP || payload.ktpFile || null,
+                    fotoKartuAsuransi: payload.fotoKartuAsuransi || payload.insuranceFile || null,
+                    fotoRujukan: payload.fotoRujukan || payload.rujukanFile || null,
                     selectedPoli: payload.selectedPoli || 'Poli Umum',
                     selectedDoctorId: payload.selectedDoctorId || '-',
                     selectedDoctorName: payload.selectedDoctorName || '-',
                     selectedDate: payload.selectedDate,
                     selectedTimeSlot: payload.selectedTimeSlot,
-                    metodePembayaran: metode,
-                    bankTujuan: payload.bankTujuan || null,
-                    nominalBiaya: biayaFinal,
-                    buktiTransferImage: typeof payload.buktiTransferImage === 'string'
-                        ? payload.buktiTransferImage.slice(0, 5_000_000) : null,
-                    buktiTransferDikirim: !!payload.buktiTransferImage,
-                    kodeBooking: null,
-                    antrian: null
+                    metodePembayaran: payload.metodePembayaran || 'transfer',
+                    bankTujuan: payload.metodePembayaran === 'transfer' ? (payload.bankTujuan || null) : null,
+                    nominalBiaya: Number(payload.nominalBiaya) || 135000,
+                    buktiTransferImage: hasTransferProof ? payload.buktiTransferImage : null,
+                    buktiTransferDikirim: hasTransferProof,
+                    status: 'baru'
                 }
             });
+
+            await tx.patient.upsert({
+                where: { phone },
+                create: { phone, name, noIdentitas },
+                update: { name, noIdentitas }
+            });
+
+            return pendaftaran;
         });
 
-        // Pendaftaran tersimpan dengan status 'baru' (menunggu verifikasi admin).
-        // Sinkronisasi ke SIMRS & penerbitan kode booking dilakukan saat admin verifikasi.
         io.emit('DASHBOARD_UPDATED');
         res.json({ success: true, id: result.id, data: result, patientToken: signPatientToken(noIdentitas, phone) });
 
@@ -995,21 +1135,12 @@ app.patch('/api/pendaftaran/:id/status', requireAuth, requirePermission('MENU_PE
         if (notes !== undefined) updateData.adminNotes = notes;
         if (waConfirmationSent !== undefined) updateData.waConfirmationSent = waConfirmationSent;
 
-        if (status === 'diverifikasi' || status === 'dijadwalkan') {
-            // Regenerasi kode booking jika masih kosong ATAU masih format lama PENDING-*
-            const kodeLama = currentItem.kodeBooking ? String(currentItem.kodeBooking) : '';
-            if (!currentItem.kodeBooking || kodeLama.startsWith('PENDING-')) {
+        if (status === 'diverifikasi') {
+            if (!currentItem.kodeBooking) {
+                updateData.kodeBooking = generateBookingCode();
+
                 const existing = await prisma.pendaftaran.findMany({
-                    where: {
-                        selectedDate: currentItem.selectedDate,
-                        selectedTimeSlot: currentItem.selectedTimeSlot,
-                        OR: [
-                            { selectedDoctorId: currentItem.selectedDoctorId },
-                            { selectedDoctorName: currentItem.selectedDoctorName }
-                        ],
-                        antrian: { not: null },
-                        status: { not: 'dibatalkan' }
-                    },
+                    where: { selectedDate: currentItem.selectedDate, antrian: { not: null } },
                     select: { antrian: true }
                 });
 
@@ -1021,8 +1152,6 @@ app.patch('/api/pendaftaran/:id/status', requireAuth, requirePermission('MENU_PE
                     }
                 });
 
-                updateData.kodeBooking = generateBookingCode();
-
                 const poliName = (currentItem.selectedPoli || 'Umum').toLowerCase();
                 let prefix = 'POL';
                 if (poliName.includes('anak')) prefix = 'ANK';
@@ -1031,11 +1160,11 @@ app.patch('/api/pendaftaran/:id/status', requireAuth, requirePermission('MENU_PE
                 else if (poliName.includes('dalam')) prefix = 'PDL';
                 else if (poliName.includes('umum')) prefix = 'UMU';
 
-                updateData.antrian = antrian || `${prefix}-${String(highest + 1).padStart(3, '0')}`;
-            } else if (antrian) {
-                updateData.antrian = antrian;
+                updateData.antrian = `${prefix}-${String(highest + 1).padStart(3, '0')}`;
+                updateData.estimasiLayanan = calculateEstimation(currentItem.selectedTimeSlot, updateData.antrian);
             }
         }
+
 
         const updated = await prisma.pendaftaran.update({ where: { id }, data: updateData });
 
@@ -1144,6 +1273,47 @@ app.post('/api/social-feed', requireAuth, requirePermission('MENU_SOCIAL'), admi
         console.error(err);
         res.status(500).json({ error: 'Kesalahan internal server.' });
     }
+
+    // ============================================================
+    // ADMIN: MANAGEMENT FACILITIES (CMS)
+    // ============================================================
+    app.get('/api/facilities', async (req, res) => {
+        try {
+            const facilities = await prisma.facility.findMany({ where: { isActive: true } });
+            res.json(facilities);
+        } catch (err) {
+            res.status(500).json({ error: 'Gagal ambil data fasilitas.' });
+        }
+    });
+
+    app.post('/api/admin/facilities', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+        try {
+            const { name, description, image } = req.body;
+            const facility = await prisma.facility.create({
+                data: { name, description, image }
+            });
+            await logActivity(req, 'CREATE_FACILITY', 'Facility', facility.id, { name });
+            res.json(facility);
+        } catch (err) {
+            res.status(500).json({ error: 'Gagal buat fasilitas.' });
+        }
+    });
+
+    app.patch('/api/admin/facilities/:id', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+        try {
+            const { id } = req.params;
+            const { name, description, image, isActive } = req.body;
+            const facility = await prisma.facility.update({
+                where: { id },
+                data: { name, description, image, isActive }
+            });
+            await logActivity(req, 'UPDATE_FACILITY', 'Facility', id, { name });
+            res.json(facility);
+        } catch (err) {
+            res.status(500).json({ error: 'Gagal update fasilitas.' });
+        }
+    });
+
 });
 
 app.post('/api/social-feed/sync-youtube', requireAuth, requirePermission('MENU_SOCIAL'), adminWriteLimiter, async (req, res) => {
@@ -1211,6 +1381,87 @@ app.delete('/api/social-feed/:id', requireAuth, requirePermission('MENU_SOCIAL')
 });
 
 // ============================================================
+// ADMIN: MONITORING KUOTA & STATUS DOKTER
+// ============================================================
+app.patch('/api/admin/doctors/:id/quota', requireAuth, requirePermission('MENU_MASTER_DATA'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { isClosed, maxQuota } = req.body;
+        const updated = await prisma.doctor.update({
+            where: { id },
+            data: { isClosed, maxQuota }
+        });
+        await logActivity(req, 'UPDATE_DOCTOR_QUOTA', 'Doctor', id, { isClosed, maxQuota });
+        res.json({ success: true, doctor: updated });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Gagal update kuota dokter.' });
+    }
+});
+
+// ============================================================
+// ADMIN: MANAGEMENT COMMUNITY CLUBS (CMS)
+// ============================================================
+app.get('/api/community-clubs', async (req, res) => {
+    try {
+        const clubs = await prisma.communityClub.findMany({ where: { isActive: true } });
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private'); // TAMBAHKAN INI
+        res.json(clubs);
+    } catch (err) {
+        res.status(500).json({ error: 'Gagal ambil data klub.' });
+    }
+});
+
+app.post('/api/admin/community-clubs', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { name, description, content } = req.body;
+        const club = await prisma.communityClub.create({
+            data: { name, description, content }
+        });
+        await logActivity(req, 'CREATE_CLUB', 'CommunityClub', club.id, { name });
+        res.json(club);
+    } catch (err) {
+        res.status(500).json({ error: 'Gagal buat klub.' });
+    }
+});
+
+app.patch('/api/admin/community-clubs/:id', requireAuth, requirePermission('MENU_CONTENT'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, description, content, isActive } = req.body;
+        const club = await prisma.communityClub.update({
+            where: { id },
+            data: { name, description, content, isActive }
+        });
+        await logActivity(req, 'UPDATE_CLUB', 'CommunityClub', id, { name });
+        res.json(club);
+    } catch (err) {
+        res.status(500).json({ error: 'Gagal update klub.' });
+    }
+});
+
+
+// ============================================================
+// ADMIN: RESCHEDULE PASIEN
+// ============================================================
+app.patch('/api/admin/pendaftaran/:id/reschedule', requireAuth, requirePermission('MENU_PENDAFTARAN'), adminWriteLimiter, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { selectedDate, selectedTimeSlot } = req.body;
+        const updated = await prisma.pendaftaran.update({
+            where: { id },
+            data: { selectedDate, selectedTimeSlot }
+        });
+        await logActivity(req, 'RESCHEDULE_PENDAFTARAN', 'Pendaftaran', id, { selectedDate, selectedTimeSlot });
+        res.json({ success: true, item: updated });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Gagal reschedule.' });
+    }
+});
+
+
+// ============================================================
 // REVIEWS (public baca, admin kelola)
 // ============================================================
 app.get('/api/reviews', async (req, res) => {
@@ -1230,12 +1481,12 @@ app.get('/api/admin/reviews', requireAuth, requirePermission('MENU_REVIEWS'), as
         const { limit, startDate, endDate, minRating, sortBy } = req.query;
 
         const where = {};
-        
+
         // Filter Tanggal
         if (startDate && endDate) {
             where.publishTime = { equals: new Date(startDate), lte: new Date(endDate) };
         }
-        
+
         // Filter Bintang
         if (minRating) {
             where.rating = { equals: Number(minRating) };
@@ -1259,11 +1510,11 @@ app.get('/api/admin/reviews', requireAuth, requirePermission('MENU_REVIEWS'), as
 
 // Data ulasan riil pasien (jika API Google limit)
 // const REAL_RS_YASMIN_REVIEWS_BACKUP = [
-    // { authorName: 'Agus Hanief', rating: 5, time: 1723284000, relativeTime: '1 bulan lalu', text: 'Pelayanan ramah dan sigap cepat saat persalinan buah hati kami dengan metode ERACS...', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120' },
-    // { authorName: 'Nabella Intan', rating: 5, time: 1722592800, relativeTime: '1 bulan lalu', text: 'Pelayanan oke banget. Dokter anak dan staf administrasinya sangat ramah...', photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=120' },
-    // { authorName: 'Ryann Clark', rating: 5, time: 1722160800, relativeTime: '1 bulan lalu', text: 'The staff were very kind, welcoming, and efficient...', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=120' },
-    // { authorName: 'Christoffer Staune Bakmann', rating: 5, time: 1721037600, relativeTime: '2 bulan lalu', text: 'Went here to get the health certificate for Kawah Ijen...', photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=120' },
-    // { authorName: 'Drs. Suparno', rating: 5, time: 1719309600, relativeTime: '2 bulan lalu', text: 'Kontrol berkala poli spesialis jantung di RS Yasmin sangat memuaskan...', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=120' }
+// { authorName: 'Agus Hanief', rating: 5, time: 1723284000, relativeTime: '1 bulan lalu', text: 'Pelayanan ramah dan sigap cepat saat persalinan buah hati kami dengan metode ERACS...', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120' },
+// { authorName: 'Nabella Intan', rating: 5, time: 1722592800, relativeTime: '1 bulan lalu', text: 'Pelayanan oke banget. Dokter anak dan staf administrasinya sangat ramah...', photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=120' },
+// { authorName: 'Ryann Clark', rating: 5, time: 1722160800, relativeTime: '1 bulan lalu', text: 'The staff were very kind, welcoming, and efficient...', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=120' },
+// { authorName: 'Christoffer Staune Bakmann', rating: 5, time: 1721037600, relativeTime: '2 bulan lalu', text: 'Went here to get the health certificate for Kawah Ijen...', photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=120' },
+// { authorName: 'Drs. Suparno', rating: 5, time: 1719309600, relativeTime: '2 bulan lalu', text: 'Kontrol berkala poli spesialis jantung di RS Yasmin sangat memuaskan...', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=120' }
 // ];
 
 // ============================================================
@@ -1273,7 +1524,7 @@ app.get('/api/google-stats', async (req, res) => {
     try {
         const PLACE_ID = process.env.RS_YASMIN_PLACE_ID;
         const API_KEY = process.env.GOOGLE_MAPS_API_KEY;
-        
+
         if (!API_KEY || !PLACE_ID) {
             return res.status(500).json({ error: 'Konfigurasi Google Maps API belum lengkap.' });
         }
@@ -1281,12 +1532,12 @@ app.get('/api/google-stats', async (req, res) => {
         const url = `https://places.googleapis.com/v1/places/${PLACE_ID}?languageCode=id`;
         const resp = await fetch(url, {
             method: 'GET',
-            headers: { 
-                'X-Goog-Api-Key': API_KEY, 
+            headers: {
+                'X-Goog-Api-Key': API_KEY,
                 'X-Goog-FieldMask': 'rating,userRatingCount'
             }
         });
-        
+
         const data = await resp.json();
 
         if (!resp.ok) {
@@ -1295,14 +1546,14 @@ app.get('/api/google-stats', async (req, res) => {
         }
 
         // Kirim data ke frontend
-        res.json({ 
+        res.json({
             averageRating: data.rating || 0,
             totalReviews: data.userRatingCount || 0
         });
 
-    } catch (err) { 
-        console.error('[STATS ERROR]', err); 
-        res.status(500).json({ error: err.message || 'Kesalahan internal server.' }); 
+    } catch (err) {
+        console.error('[STATS ERROR]', err);
+        res.status(500).json({ error: err.message || 'Kesalahan internal server.' });
     }
 });
 
@@ -1313,17 +1564,17 @@ async function syncFromGBP() {
     const CLIENT_ID = await getSetting('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_ID');
     const CLIENT_SECRET = await getSetting('GOOGLE_CLIENT_SECRET', 'GOOGLE_CLIENT_SECRET');
     const REFRESH_TOKEN = await getSetting('GOOGLE_REFRESH_TOKEN', 'GOOGLE_REFRESH_TOKEN');
-    
+
     if (!CLIENT_ID || !REFRESH_TOKEN) {
         throw new Error('Kredensial GBP belum dikonfigurasi.');
     }
-    
+
     const oauth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, 'http://localhost:8000/api/auth/google/callback');
     oauth2Client.setCredentials({ refresh_token: REFRESH_TOKEN });
 
     const mybusiness = google.mybusinessaccountmanagement({ version: 'v1', auth: oauth2Client });
     const accountsRes = await mybusiness.accounts.list();
-    const accountName = accountsRes.data.accounts[0].name; 
+    const accountName = accountsRes.data.accounts[0].name;
 
     const locationsApi = google.mybusinessbusinessinformation({ version: 'v1', auth: oauth2Client });
     const locationsRes = await locationsApi.accounts.locations.list({ parent: accountName });
@@ -1342,7 +1593,7 @@ async function syncFromGBP() {
         });
 
         const reviews = response.data.reviews || [];
-        
+
         for (const rev of reviews) {
             const updateTime = new Date(rev.updateTime);
             const reviewId = rev.reviewId;
@@ -1356,7 +1607,7 @@ async function syncFromGBP() {
                     authorPhoto: rev.reviewer.profilePhotoUrl || '',
                     rating: rev.starRating,
                     comment: rev.comment || '',
-                    relativeTime: '', 
+                    relativeTime: '',
                     dateStr: updateTime.toISOString().split('T')[0],
                     publishTime: updateTime,
                     source: 'google_business_profile',
@@ -1377,7 +1628,7 @@ async function syncFromGBP() {
 async function syncFromPlaces() {
     const PLACE_ID = await getSetting('RS_YASMIN_PLACE_ID', 'RS_YASMIN_PLACE_ID');
     const API_KEY = await getSetting('GOOGLE_MAPS_API_KEY', 'GOOGLE_MAPS_API_KEY');
-    
+
     if (!API_KEY || !PLACE_ID) {
         throw new Error('API Key atau Place ID belum dikonfigurasi (cek menu Pengaturan Sistem).');
     }
@@ -1387,7 +1638,7 @@ async function syncFromPlaces() {
         method: 'GET',
         headers: { 'X-Goog-Api-Key': API_KEY, 'X-Goog-FieldMask': 'reviews' }
     });
-    
+
     const data = await resp.json();
 
     if (!resp.ok) throw new Error(data.error?.message || 'Gagal API Places');
@@ -1395,13 +1646,13 @@ async function syncFromPlaces() {
     let count = 0;
     if (data.reviews && data.reviews.length > 0) {
         for (const rev of data.reviews) {
-            if (!rev.publishTime) continue; 
+            if (!rev.publishTime) continue;
             const publishTime = new Date(rev.publishTime);
             const reviewId = `gmaps-${publishTime.getTime()}`;
-            
+
             await prisma.googleReview.upsert({
-                where: { id: reviewId }, 
-                update: {}, 
+                where: { id: reviewId },
+                update: {},
                 create: {
                     id: reviewId,
                     authorName: rev.authorAttribution?.displayName || 'Anonim',
@@ -1458,9 +1709,9 @@ app.post('/api/sync-google-smart', requireAuth, requirePermission('MENU_REVIEWS'
     }
 
     io.emit('REVIEWS_UPDATED');
-    await logActivity(req, 'SYNC_GOOGLE_REVIEWS', 'GoogleReview', null, { 
-        totalSynced: result.total, 
-        source: result.source 
+    await logActivity(req, 'SYNC_GOOGLE_REVIEWS', 'GoogleReview', null, {
+        totalSynced: result.total,
+        source: result.source
     });
     res.json(result);
 });
@@ -1514,7 +1765,7 @@ app.post('/api/feedback', async (req, res) => {
         });
 
         console.log(`[FEEDBACK] Laporan baru dari Pasien ID: ${patientId}`);
-        
+
         res.json({ success: true, id: newFeedback.id });
     } catch (err) {
         console.error('[FEEDBACK ERROR]', err);
@@ -1576,13 +1827,13 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
 
         // Kalkulasi rentang waktu berdasarkan Timeframe
         if (timeframe === 'Daily') {
-            startDate = new Date(baseDate.setHours(0,0,0,0));
-            endDate = new Date(baseDate.setHours(23,59,59,999));
+            startDate = new Date(baseDate.setHours(0, 0, 0, 0));
+            endDate = new Date(baseDate.setHours(23, 59, 59, 999));
             prevStartDate = new Date(startDate); prevStartDate.setDate(prevStartDate.getDate() - 1);
             prevEndDate = new Date(endDate); prevEndDate.setDate(prevEndDate.getDate() - 1);
         } else if (timeframe === 'Weekly') {
-            startDate = new Date(baseDate.setHours(0,0,0,0)); // baseDate is Monday
-            endDate = new Date(baseDate); endDate.setDate(endDate.getDate() + 6); endDate.setHours(23,59,59,999);
+            startDate = new Date(baseDate.setHours(0, 0, 0, 0)); // baseDate is Monday
+            endDate = new Date(baseDate); endDate.setDate(endDate.getDate() + 6); endDate.setHours(23, 59, 59, 999);
             prevStartDate = new Date(startDate); prevStartDate.setDate(prevStartDate.getDate() - 7);
             prevEndDate = new Date(endDate); prevEndDate.setDate(prevEndDate.getDate() - 7);
         } else { // Monthly
@@ -1612,7 +1863,7 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
             // Kembalikan data manual dan HENTIKAN pencarian data lokal
             return res.json({
                 metrics: manualMetrics,
-                chartData: [], 
+                chartData: [],
                 tableRows: [['Data Manual', '-', '-', '-', 'Tercatat']],
                 recommendations: ['Data ini diinput secara manual karena belum terhubung ke API SIMRS.']
             });
@@ -1652,7 +1903,7 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
             });
             const tableRowsPromises = groupByPoli.map(async (item) => {
                 const doctorCount = await prisma.doctor.count({ where: { subSpecialty: item.selectedPoli, status: 'Aktif' } });
-                return [ item.selectedPoli || 'Poli Umum', item._count.id.toString(), avgWaitTime + ' m', doctorCount > 0 ? `${doctorCount} Dokter` : 'Belum ada jadwal', item._count.id > 5 ? 'Sangat Baik' : 'Baik' ];
+                return [item.selectedPoli || 'Poli Umum', item._count.id.toString(), avgWaitTime + ' m', doctorCount > 0 ? `${doctorCount} Dokter` : 'Belum ada jadwal', item._count.id > 5 ? 'Sangat Baik' : 'Baik'];
             });
             const tableRows = await Promise.all(tableRowsPromises);
 
@@ -1669,23 +1920,23 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
             if (timeframe === 'Daily') {
                 for (let i = 6; i >= 0; i--) {
                     const d = new Date(startDate); d.setDate(d.getDate() - i);
-                    const s = new Date(d.setHours(0,0,0,0)); const e = new Date(d.setHours(23,59,59,999));
+                    const s = new Date(d.setHours(0, 0, 0, 0)); const e = new Date(d.setHours(23, 59, 59, 999));
                     const c = await prisma.pendaftaran.count({ where: { createdAt: { gte: s, lte: e } } });
                     chartData.push({ label: d.toLocaleDateString('id-ID', { weekday: 'short' }), value: c, target: 20 });
                 }
             } else if (timeframe === 'Weekly') {
                 for (let i = 0; i < 7; i++) {
                     const d = new Date(startDate); d.setDate(d.getDate() + i);
-                    const s = new Date(d.setHours(0,0,0,0)); const e = new Date(d.setHours(23,59,59,999));
+                    const s = new Date(d.setHours(0, 0, 0, 0)); const e = new Date(d.setHours(23, 59, 59, 999));
                     const c = await prisma.pendaftaran.count({ where: { createdAt: { gte: s, lte: e } } });
                     chartData.push({ label: d.toLocaleDateString('id-ID', { weekday: 'short' }), value: c, target: 20 });
                 }
             } else { // Monthly (4 Minggu)
                 for (let i = 0; i < 4; i++) {
                     const s = new Date(startDate); s.setDate(s.getDate() + (i * 7));
-                    const e = new Date(s); e.setDate(e.getDate() + 6); e.setHours(23,59,59,999);
+                    const e = new Date(s); e.setDate(e.getDate() + 6); e.setHours(23, 59, 59, 999);
                     const c = await prisma.pendaftaran.count({ where: { createdAt: { gte: s, lte: e } } });
-                    chartData.push({ label: `Mgg ${i+1}`, value: c, target: 50 });
+                    chartData.push({ label: `Mgg ${i + 1}`, value: c, target: 50 });
                 }
             }
 
@@ -1703,7 +1954,7 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
         } else if (menu === 'KPI_BED_MANAGEMENT') {
             // Ambil semua data kamar dari database
             const rooms = await prisma.room.findMany();
-            
+
             const totalBed = rooms.reduce((sum, r) => sum + r.capacity, 0);
             const occupiedBed = rooms.reduce((sum, r) => sum + r.occupied, 0);
             const availableBed = totalBed - occupiedBed;
@@ -1750,8 +2001,8 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
 
         } else if (menu === 'KPI_ANTRIAN') {
             // Hitung metrik antrean hari ini
-            const todayStart = new Date(baseDate.setHours(0,0,0,0));
-            const todayEnd = new Date(baseDate.setHours(23,59,59,999));
+            const todayStart = new Date(baseDate.setHours(0, 0, 0, 0));
+            const todayEnd = new Date(baseDate.setHours(23, 59, 59, 999));
 
             const totalQueues = await prisma.queueLog.count({ where: { createdAt: { gte: todayStart, lte: todayEnd } } });
             const waitingQueues = await prisma.queueLog.count({ where: { status: 'waiting', createdAt: { gte: todayStart, lte: todayEnd } } });
@@ -1828,7 +2079,7 @@ app.get('/api/admin/kpi/:menu', requireAuth, async (req, res) => {
 app.post('/api/admin/kpi/manual', requireAuth, requireRole('Master', 'SuperUser', 'User'), async (req, res) => {
     try {
         const { kpiCode, dateStr, metrics } = req.body;
-        
+
         if (!kpiCode || !dateStr || !metrics || !Array.isArray(metrics)) {
             return res.status(400).json({ error: 'Data input tidak lengkap.' });
         }
@@ -1854,7 +2105,7 @@ app.post('/api/admin/kpi/manual', requireAuth, requireRole('Master', 'SuperUser'
             if (existingRecord) {
                 const oldNum = parseFloat(existingRecord.value);
                 const newNum = parseFloat(item.value);
-                
+
                 if (!isNaN(oldNum) && !isNaN(newNum)) {
                     finalValue = String(oldNum + newNum); // 👈 Penjumlahan angka
                 }
@@ -2007,7 +2258,7 @@ app.post('/api/admin/banks', requireAuth, requireRole('Master', 'SuperUser'), as
     try {
         const { bankName, accountNumber, accountHolder } = req.body;
         if (!bankName || !accountNumber || !accountHolder) return res.status(400).json({ error: 'Data tidak lengkap.' });
-        
+
         const newBank = await prisma.bankAccount.create({
             data: { bankName, accountNumber, accountHolder }
         });
@@ -2041,7 +2292,7 @@ app.get('/api/polyclinics', async (req, res) => {
 });
 
 app.get('/api/insurance_partners', async (req, res) => {
-    try { res.json(await prisma.insurancePartner.findMany({ orderBy: { name: 'asc' } })); } 
+    try { res.json(await prisma.insurancePartner.findMany({ orderBy: { name: 'asc' } })); }
     catch { res.json([]); }
 });
 
@@ -2071,7 +2322,7 @@ app.get('/api/social_media', async (req, res) => {
 app.post('/api/save/rs_info/hospital_info', requireAuth, requireRole('Master', 'SuperUser'), adminWriteLimiter, async (req, res) => {
     try {
         const data = req.body;
-        
+
         // 1. Ambil data lama dari database sebelum diubah
         const oldInfo = await prisma.hospitalInfo.findUnique({ where: { id: 'hospital_info' } });
 
@@ -2085,6 +2336,7 @@ app.post('/api/save/rs_info/hospital_info', requireAuth, requireRole('Master', '
                 email: data.email || '',
                 whatsapp: data.whatsapp || '',
                 accreditation: data.accreditation || '',
+                mcuAccreditation: data.mcuAccreditation || 'ISO 9001:2015',
                 logo: data.logo || null,
                 youtubeChannelId: data.youtubeChannelId || null
             },
@@ -2096,6 +2348,7 @@ app.post('/api/save/rs_info/hospital_info', requireAuth, requireRole('Master', '
                 email: data.email || '',
                 whatsapp: data.whatsapp || '',
                 accreditation: data.accreditation || '',
+                mcuAccreditation: data.mcuAccreditation || 'ISO 9001:2015',
                 logo: data.logo || null,
                 youtubeChannelId: data.youtubeChannelId || null
             }
@@ -2110,6 +2363,7 @@ app.post('/api/save/rs_info/hospital_info', requireAuth, requireRole('Master', '
             if (oldInfo.email !== data.email) changes.email = data.email;
             if (oldInfo.whatsapp !== data.whatsapp) changes.whatsapp = data.whatsapp;
             if (oldInfo.accreditation !== data.accreditation) changes.accreditation = data.accreditation;
+            if (oldInfo.mcuAccreditation !== data.mcuAccreditation) changes.mcuAccreditation = data.mcuAccreditation;
             if (oldInfo.logo !== data.logo) changes.logo_updated = true; // Hanya true jika logo benar-benar diganti
         }
 
@@ -2132,19 +2386,19 @@ const MASTER_DATA_CONFIG = {
     doctors: {
         model: 'doctor',
         idField: 'id',
-        fields: ['name','specialty','subSpecialty','gender','speciali','experience','rating',
-                 'bpjs','education','bio','image','status','gradGradDate','licenseNumber',
-                 'specGradDate','specLicenseNumber','joinDate','leaveFromDate','leaveToDate','schedule']
+        fields: ['name', 'specialty', 'subSpecialty', 'gender', 'speciali', 'experience', 'rating',
+            'bpjs', 'education', 'bio', 'image', 'status', 'gradGradDate', 'licenseNumber',
+            'specGradDate', 'specLicenseNumber', 'joinDate', 'leaveFromDate', 'leaveToDate', 'schedule']
     },
     polyclinics: {
         model: 'polyclinic',
         idField: 'code',
-        fields: ['name','status','price','activeSinceDate','inactiveSinceDate']
+        fields: ['name', 'status', 'price', 'activeSinceDate', 'inactiveSinceDate']
     },
     specialists: {
         model: 'specialist',
         idField: 'code',
-        fields: ['name','description']
+        fields: ['name', 'description']
     },
     specialist_categories: {
         model: 'specialistCategory',
@@ -2154,22 +2408,22 @@ const MASTER_DATA_CONFIG = {
     rooms: {
         model: 'room',
         idField: 'id',
-        fields: ['type','name','class','capacity','occupied','facilities']
+        fields: ['type', 'name', 'class', 'capacity', 'occupied', 'facilities']
     },
     announcements: {
         model: 'announcement',
         idField: 'id',
-        fields: ['title','image','isActive','activeDate','closeDate']
+        fields: ['title', 'image', 'isActive', 'activeDate', 'closeDate']
     },
     social_media: {
         model: 'socialMedia',
         idField: 'id',
-        fields: ['platform','url','icon']
+        fields: ['platform', 'url', 'icon']
     },
     insurance_partners: {
         model: 'insurancePartner',
         idField: 'id',
-        fields: ['name','type']
+        fields: ['name', 'type']
     }
 };
 
@@ -2190,10 +2444,10 @@ app.post('/api/save/:collection/:id', requireAuth, requireRole('Master', 'SuperU
             schemaShape[field] = z.any().optional();
         });
         // TAMBAHKAN INI: Izinkan idField masuk agar tidak ditolak .strict()
-        schemaShape[config.idField] = z.any().optional(); 
-        
+        schemaShape[config.idField] = z.any().optional();
+
         const dynamicSchema = z.object(schemaShape).strip();
-        
+
         // 2. Bersihkan body dari idField (karena ID sudah diambil dari URL parameter)
         const payload = { ...req.body };
         delete payload[config.idField];
@@ -2201,8 +2455,8 @@ app.post('/api/save/:collection/:id', requireAuth, requireRole('Master', 'SuperU
         // 3. Validasi
         const parseResult = dynamicSchema.safeParse(payload);
         if (!parseResult.success) {
-            return res.status(400).json({ 
-                error: 'Input ditolak karena tidak valid atau berisi field terlarang.', 
+            return res.status(400).json({
+                error: 'Input ditolak karena tidak valid atau berisi field terlarang.',
                 details: parseResult.error.flatten() // Mengembalikan detail error yang jelas
             });
         }
@@ -2229,21 +2483,21 @@ app.post('/api/sync/:collection', requireAuth, requireRole('Master', 'SuperUser'
     try {
         const { collection } = req.params;
         const items = req.body.items;
-        
+
         if (!Array.isArray(items)) return res.status(400).json({ error: 'Items harus berupa array' });
-        
+
         const config = MASTER_DATA_CONFIG[collection];
         if (!config) return res.status(400).json({ error: 'Collection tidak valid' });
-        
+
         // 1. Bangun Skema Zod dinamis
         const schemaShape = {};
         config.fields.forEach(field => {
             schemaShape[field] = z.any().optional();
         });
         schemaShape[config.idField] = z.any().optional(); // Izinkan idField
-        
+
         const dynamicSchema = z.object(schemaShape).strip();
-        
+
         const modelClient = prisma[config.model];
         let savedCount = 0;
 
@@ -2319,7 +2573,7 @@ app.use((err, req, res, next) => {
 cron.schedule('0 2 * * *', async () => {
     console.log('[CRON] Menjalankan sinkronisasi ulasan otomatis...');
     const preference = process.env.GOOGLE_SYNC_PREFERENCE || 'auto';
-    
+
     try {
         if ((preference === 'gbp' || preference === 'auto') && process.env.GOOGLE_REFRESH_TOKEN) {
             await syncFromGBP();
@@ -2332,7 +2586,7 @@ cron.schedule('0 2 * * *', async () => {
         console.error('[CRON ERROR]', err);
         // Fallback jika GBP gagal
         if (process.env.GOOGLE_MAPS_API_KEY) {
-            try { await syncFromPlaces(); } catch (e) {}
+            try { await syncFromPlaces(); } catch (e) { }
         }
     }
 });
@@ -2343,7 +2597,7 @@ cron.schedule('0 2 * * *', async () => {
 // ============================================================
 cron.schedule('*/15 * * * *', async () => {
     console.log('[CRON] Memeriksa pendaftaran PENDING ke SIMRS...');
-    
+
     try {
         // Cari pendaftaran yang masih berstatus PENDING
         const pendingRegistrations = await prisma.pendaftaran.findMany({
@@ -2362,7 +2616,7 @@ cron.schedule('*/15 * * * *', async () => {
         for (const reg of pendingRegistrations) {
             try {
                 const simrsData = await daftarkanBookingKeSIMRS(reg, reg.antrian);
-                
+
                 await prisma.pendaftaran.update({
                     where: { id: reg.id },
                     data: {
@@ -2373,7 +2627,7 @@ cron.schedule('*/15 * * * *', async () => {
                     }
                 });
                 await ensureQueueLog(reg.id, reg.selectedPoli, simrsData.noAntrian);
-                
+
                 console.log(`[CRON SUCCESS] ${reg.id} berhasil disinkronkan. Kode: ${simrsData.kodeBooking}`);
                 io.emit('DASHBOARD_UPDATED');
             } catch (err) {

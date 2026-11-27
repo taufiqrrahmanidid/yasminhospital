@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { 
-  Award, Trees, Users, HeartHandshake, Sparkles, Building, History, 
-  ChevronDown, CheckCircle2, ChevronRight, Phone, MapPin, Mail, 
+import {
+  Award, Trees, Users, HeartHandshake, Sparkles, Building, History,
+  ChevronDown, CheckCircle2, ChevronRight, Phone, MapPin, Mail,
   MessageSquare, ShieldCheck, Landmark, BadgeCheck, HelpCircle, PhoneCall,
   Compass, Target
 } from 'lucide-react';
@@ -170,7 +170,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
       <div className="absolute top-1/2 left-0 w-72 h-72 bg-gradient-to-br from-yasmin-green/5 to-transparent rounded-full -z-10" />
 
       <div className="max-w-[105rem] mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* 1. SAMBUTAN DIREKTUR UTAMA */}
         <div id="sambutan-direktur" className="bg-white rounded-3xl border border-divider shadow-xs p-6 sm:p-8 mb-12 text-left transition-all duration-300">
           <div className="flex items-center justify-between border-b border-divider pb-4 mb-4">
@@ -188,26 +188,9 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
           </div>
 
           {!collapsedSections.sambutan && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center animate-fade-in-up">
-              {/* Foto Direktur */}
-              <div className="lg:col-span-5 max-w-[720px] mx-auto lg:mx-0 relative group w-full">
-                <div className="absolute -inset-1 bg-gradient-to-r from-yasmin-green to-deep-teal rounded-3xl blur-md opacity-25 group-hover:opacity-40 transition duration-300" />
-                <div className="relative rounded-2xl overflow-hidden aspect-[4/5] max-h-[675px] shadow-md bg-soft-mint">
-                  <SafeImage
-                    src="https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=700"
-                    alt={`${t.direkturName} - ${t.direkturRole}`}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-4 text-white">
-                    <p className="font-display font-bold text-sm leading-tight">{t.direkturName}</p>
-                    <p className="font-mono text-[9px] uppercase tracking-widest text-warm-orange/90 font-bold mt-1">{t.direkturRole}</p>
-                  </div>
-                </div>
-              </div>
-
+            <div className="w-full animate-fade-in-up">
               {/* Konten Sambutan */}
-              <div className="lg:col-span-7 space-y-4">
+              <div className="space-y-4">
                 <div className="inline-flex items-center space-x-1 px-3 py-1 bg-soft-mint border border-divider rounded-full text-deep-teal font-display text-[9px] font-bold tracking-widest uppercase">
                   <span>{t.sambutanBadge}</span>
                 </div>
@@ -230,7 +213,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
         {/* 2. VISI & MISI RS YASMIN */}
         <div id="vision-mission-section" className="bg-white rounded-3xl border border-divider shadow-xs p-6 sm:p-8 mb-12 text-left relative overflow-hidden transition-all duration-300">
           <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl -z-10" />
-          
+
           <div className="flex items-center justify-between border-b border-divider pb-4 mb-4">
             <div className="flex items-center space-x-2.5">
               <Target className="w-5 h-5 text-deep-teal shrink-0" />
@@ -247,7 +230,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
 
           {!collapsedSections.visimisi && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch animate-fade-in-up">
-              
+
               <div className="lg:col-span-7 space-y-5 flex flex-col justify-between">
                 <div>
                   <span className="font-display text-[9px] text-deep-teal font-bold tracking-widest uppercase bg-soft-mint border border-divider px-3 py-1 rounded-full">
@@ -255,7 +238,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                   </span>
                   <h3 className="font-display font-black text-xl text-headings mt-2.5">{t.visiMisiTitle}</h3>
                 </div>
-                
+
                 {/* VISI CARD GROUP WITH BACKGROUND, TITLE, AND COMPASS ICON */}
                 <div className="bg-gradient-to-br from-soft-mint/95 via-white to-soft-mint/30 p-5 rounded-2xl border border-divider shadow-2xs relative overflow-hidden transition-all duration-300 hover:shadow-sm">
                   <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-tr from-transparent to-yasmin-green/5 rounded-full pointer-events-none" />
@@ -302,18 +285,18 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                       </div>
                     </div>
                   </div>
+                </div>
               </div>
-            </div>
 
-            <div className="lg:col-span-5 relative rounded-2xl overflow-hidden shadow-sm bg-soft-mint min-h-[350px] lg:min-h-full">
-              <SafeImage
-                src={rsyVisiMisiImg}
-                alt="Visi Misi Green Healing RS Yasmin"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-            </div>
+              <div className="lg:col-span-5 relative rounded-2xl overflow-hidden shadow-sm bg-soft-mint min-h-[350px] lg:min-h-full">
+                <SafeImage
+                  src={rsyVisiMisiImg}
+                  alt="Visi Misi Green Healing RS Yasmin"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              </div>
 
-          </div>
+            </div>
           )}
         </div>
 
@@ -340,7 +323,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                   <History className="h-3.5 w-3.5 text-warm-orange" />
                   <span>{t.melayaniBadge}</span>
                 </div>
-                
+
                 <h2 className="font-display font-bold text-xl sm:text-2xl text-headings leading-tight tracking-tight">
                   {t.melayaniTitle}
                 </h2>
@@ -362,7 +345,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                   </div>
                   <div className="bg-gradient-to-b from-[#FFF7ED]/45 to-white p-3.5 rounded-xl border border-divider shadow-2xs flex flex-col items-center justify-center min-h-[95px] transition-all duration-300 hover:scale-[1.03] hover:shadow-sm">
                     <span className="text-sm mb-0.5">🩺</span>
-                    <p className="font-display font-black text-lg md:text-xl text-[#EA580C] leading-none">100+</p>
+                    <p className="font-display font-black text-lg md:text-xl text-[#EA580C] leading-none">50+</p>
                     <p className="text-[8px] font-black text-gray-500 uppercase tracking-wider mt-1 leading-tight">{t.statDrs}</p>
                   </div>
                   <div className="bg-gradient-to-b from-[#EEF2F6]/60 to-white p-3.5 rounded-xl border border-divider shadow-2xs flex flex-col items-center justify-center min-h-[95px] transition-all duration-300 hover:scale-[1.03] hover:shadow-sm">
@@ -386,7 +369,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                       {t.historyBadge}
                     </span>
                     <h3 className="font-display font-bold text-base text-warm-ivory">{t.historyTitle}</h3>
-                    
+
                     {/* Visual Timeline Steps - larger fonts formatted like Misi */}
                     <div className="space-y-6 pt-3 text-left font-sans leading-relaxed">
                       <div className="flex items-start space-x-3.5 group">
@@ -396,7 +379,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                           <p className="text-[14.5px] text-warm-ivory/90 font-sans font-normal mt-0.5 leading-relaxed">{t.history1Desc}</p>
                         </div>
                       </div>
-                      
+
                       <div className="flex items-start space-x-3.5 group">
                         <div className="w-6.5 h-6.5 rounded-full bg-yasmin-green text-headings flex items-center justify-center font-bold font-display text-[13px] shrink-0 mt-1">2</div>
                         <div>
@@ -474,8 +457,8 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                     <div className="bg-gradient-to-br from-white to-soft-mint/30 hover:to-soft-mint/50 border border-divider hover:border-yasmin-green transition-all duration-300 rounded-2xl overflow-hidden flex flex-col md:flex-row items-stretch shadow-2xs hover:shadow-md group md:col-span-2">
                       {/* Image Frame - Left Side */}
                       <div className="relative h-64 sm:h-[380px] md:h-auto md:w-[35%] overflow-hidden bg-slate-50/80 p-6 sm:p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-divider/40 shrink-0">
-                        <SafeImage 
-                          src={prestasi.image} 
+                        <SafeImage
+                          src={prestasi.image}
                           alt={prestasi.title}
                           className="max-w-[85%] max-h-[180px] sm:max-h-[280px] md:max-h-[300px] object-contain rounded-lg shadow-sm transition-transform duration-500 group-hover:scale-102"
                         />
@@ -486,7 +469,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                           {prestasi.year}
                         </span>
                       </div>
-                      
+
                       {/* Text Section - Right Side */}
                       <div className="p-6 sm:p-10 md:w-[65%] flex flex-col justify-center space-y-4 text-left">
                         <h4 className="font-display font-extrabold text-base sm:text-lg md:text-xl lg:text-2xl text-headings leading-snug whitespace-pre-line text-justify">
@@ -517,14 +500,14 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
 
                 {/* Other Cards (idx > 0) */}
                 {prestasiList.slice(1).map((prestasi, idx) => (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className="bg-gradient-to-br from-white to-soft-mint/30 hover:to-soft-mint/50 border border-divider hover:border-yasmin-green transition-all duration-300 rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xs hover:shadow-md group"
                   >
                     <div>
                       <div className="relative h-56 sm:h-72 w-full overflow-hidden bg-slate-50/80 p-4 sm:p-6 flex items-center justify-center border-b border-divider/40">
-                        <SafeImage 
-                          src={prestasi.image} 
+                        <SafeImage
+                          src={prestasi.image}
                           alt={prestasi.title}
                           className="max-w-full max-h-full object-contain rounded-lg shadow-sm transition-transform duration-500 group-hover:scale-102"
                         />
@@ -535,7 +518,7 @@ export default function AboutSection({ hideTestimonials = false }: AboutSectionP
                           {prestasi.year}
                         </span>
                       </div>
-                      
+
                       <div className="p-6 space-y-3 text-left">
                         <h4 className="font-display font-extrabold text-base sm:text-lg md:text-xl lg:text-2xl text-headings leading-snug whitespace-pre-line text-justify">
                           {(() => {

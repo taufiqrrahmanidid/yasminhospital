@@ -23,8 +23,10 @@ export default function BarcodeCard({
   poli,
   jadwal,
   tanggal,
-  idTiket
-}: Props) {
+  idTiket,
+  estimasiLayanan,
+  metodePembayaran
+}: Props & { estimasiLayanan?: string; metodePembayaran?: string }) {
   const barcodeRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -83,8 +85,18 @@ export default function BarcodeCard({
             ( {nomorAntrean ? (nomorAntrean.includes('-') ? nomorAntrean.split('-')[1] : nomorAntrean) : '001'} )
           </span>
         </div>
-        <div className="text-[10px] text-gray-500">
-          Jam Praktek : {jadwal}
+        {estimasiLayanan && (
+          <div className="text-[11px] text-teal-700 font-bold bg-teal-50 p-1.5 rounded-lg border border-teal-100 my-1">
+            ⏱️ Estimasi Layanan: {estimasiLayanan}
+          </div>
+        )}
+        {metodePembayaran === 'bayar_di_loket' && (
+          <div className="text-[11px] text-amber-700 font-bold bg-amber-50 p-1.5 rounded-lg border border-amber-100 my-1">
+            💵 Pembayaran Tunai di Loket
+          </div>
+        )}
+        <div className="text-[10px] text-rose-600 font-bold pt-1">
+          ⚠️ Harap datang ke loket 1 jam lebih awal dari jadwal.
         </div>
       </div>
 

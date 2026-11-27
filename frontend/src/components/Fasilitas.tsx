@@ -28,6 +28,8 @@ export default function Fasilitas() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'inpatient' | 'emergency' | 'diagnostic'>('all');
   const [selectedFacilityRoom, setSelectedFacilityRoom] = useState<FacilityItem | null>(null);
+  const [cmsFacilities, setCmsFacilities] = useState<FacilityItem[]>([]);
+  const [cmsLoading, setCmsLoading] = useState(true);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -37,6 +39,36 @@ export default function Fasilitas() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  React.useEffect(() => {
+    const fetchCmsFacilities = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/facilities`, { credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            const mapped: FacilityItem[] = data.map((f: any, idx: number) => ({
+              id: f.id || `cms-${idx}`,
+              name: f.name || 'Fasilitas',
+              category: 'all',
+              desc: f.description || '',
+              highlights: [],
+              features: [],
+              badge: f.badge || 'Fasilitas Umum',
+              icon: Building,
+              image: f.image || '/assets/images/fasilitas/default.png'
+            }));
+            setCmsFacilities(mapped);
+          }
+        }
+      } catch (err) {
+        console.error('Gagal memuat fasilitas dari CMS:', err);
+      } finally {
+        setCmsLoading(false);
+      }
+    };
+    fetchCmsFacilities();
   }, []);
 
   const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
@@ -346,8 +378,11 @@ export default function Fasilitas() {
     }
   ];
 
+  // Gabungkan data CMS (dinamis) dan data statis
+  const allFacilities = [...cmsFacilities, ...facilitiesList];
+
   // Filtering Logic
-  const filteredFacilities = facilitiesList.filter(f => {
+  const filteredFacilities = allFacilities.filter(f => {
     const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           f.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           f.highlights.some(h => h.toLowerCase().includes(searchQuery.toLowerCase())) ||

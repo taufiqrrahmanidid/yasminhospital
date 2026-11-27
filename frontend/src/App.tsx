@@ -3140,6 +3140,34 @@ export default function App() {
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-left text-xs font-sans">
+                              <thead>
+                                <tr className="bg-slate-50/50 border-b border-divider text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                                  <th className="px-5 py-3">Kelas</th>
+                                  <th className="px-5 py-3 text-center">Kapasitas</th>
+                                  <th className="px-5 py-3 text-center">Terisi</th>
+                                  <th className="px-5 py-3 text-center">Sisa</th>
+                                  <th className="px-5 py-3">Fasilitas Utama</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-divider">
+                                {filtered.map((r, rIdx) => {
+                                  const roomSisa = Math.max(0, (Number(r.capacity) || 0) - (Number(r.occupied) || 0));
+                                  return (
+                                    <tr key={r.id || rIdx} className="hover:bg-slate-50/50 transition-colors">
+                                      <td className="px-5 py-3">
+                                        <span className="px-2.5 py-0.5 bg-slate-100 rounded-full font-bold text-[10px] text-gray-600">
+                                          {r.class}
+                                        </span>
+                                      </td>
+                                      <td className="px-5 py-3 text-center font-mono font-bold text-gray-500">{r.capacity}</td>
+                                      <td className="px-5 py-3 text-center font-mono font-bold text-amber-600">{r.occupied}</td>
+                                      <td className="px-5 py-3 text-center font-mono font-bold text-emerald-600">{roomSisa}</td>
+                                      <td className="px-5 py-3 text-gray-500 max-w-xs truncate" title={r.facilities}>{r.facilities || '-'}</td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+
                             <thead>
                               <tr className="bg-slate-50/50 border-b border-divider text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                                 <th className="px-5 py-3">Nama Kamar / Ruang</th>

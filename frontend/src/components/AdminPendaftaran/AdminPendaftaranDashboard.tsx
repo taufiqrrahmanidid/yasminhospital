@@ -4,16 +4,15 @@ import { fetchPendaftaranList } from './adminApi';
 import { logoutAdminPendaftaran } from '../../lib/db';
 import PendaftaranTable from './components/PendaftaranTable';
 import PendaftaranDetailDrawer from './components/PendaftaranDetailDrawer';
-import { 
-  Users, 
-  Clock, 
-  CheckCircle2, 
-  Camera, 
-  Search, 
-  RefreshCw, 
-  LogOut, 
-  Globe, 
-  AlertCircle,
+import {
+  Users,
+  Clock,
+  CheckCircle2,
+  Camera,
+  Search,
+  RefreshCw,
+  LogOut,
+  Globe,
   Link,
   Plus,
   Copy,
@@ -41,31 +40,29 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
   const [searchTerm, setSearchTerm] = useState('');
   const [selected, setSelected] = useState<Pendaftaran | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
   // LISENSI PERANGKAT PC ADMIN (DEVICE LOCK)
-  // [PENGAMAN LAPIS 1]: Membaca memori blokir agar 0 milidetik langsung terkunci saat F5
   const [isDeviceAuthorized, setIsDeviceAuthorized] = useState<boolean | null>(() => {
     if (typeof window !== 'undefined' && localStorage.getItem('admin_device_blocked') === 'true') {
-      return false; // Langsung kunci di milidetik ke-0, anti-terintip!
+      return false;
     }
     return null;
   });
 
   const [deviceName, setDeviceName] = useState('');
   const [licenseError, setLicenseError] = useState(() => {
-  if (typeof window !== 'undefined' && localStorage.getItem('admin_device_blocked') === 'true') {
-    // Ambil teks dari backend yang sudah disimpan, jika tidak ada gunakan fallback
-    return localStorage.getItem('admin_device_error') || 'AKSES DITOLAK: Perangkat ini terdeteksi tidak berlisensi resmi dari IT RS Yasmin.';
-  }
-  return '';
-});
+    if (typeof window !== 'undefined' && localStorage.getItem('admin_device_blocked') === 'true') {
+      return localStorage.getItem('admin_device_error') || 'AKSES DITOLAK: Perangkat ini terdeteksi tidak berlisensi resmi dari IT RS Yasmin.';
+    }
+    return '';
+  });
 
   // 1. Verifikasi Lisensi Perangkat PC Admin Ketat
-    useEffect(() => {
+  useEffect(() => {
     const verifyDevice = async () => {
       let hash = localStorage.getItem('admin_device_hash');
       if (!hash) {
@@ -85,7 +82,7 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
           })
         });
         const data = await res.json();
-        
+
         if (res.ok && data.authorized) {
           localStorage.removeItem('admin_device_blocked');
           localStorage.removeItem('admin_device_error');
@@ -97,7 +94,7 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
           setIsDeviceAuthorized(false);
           setLicenseError(data.error || 'Perangkat ini belum memiliki lisensi resmi dari IT RS Yasmin.');
         }
-      } catch (err) {
+      } catch {
         setIsDeviceAuthorized(false);
         setLicenseError('Gagal terhubung ke server lisensi. Akses dibatasi.');
       }
@@ -105,7 +102,6 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
 
     verifyDevice();
   }, [adminEmail]);
-  
 
   // MODAL LINK GENERATOR
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
@@ -131,14 +127,12 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
       const data = await fetchPendaftaranList({});
       setAllItems(data);
     } catch (err: any) {
-      // 👇 TAMBAHKAN BLOK INI UNTUK DETEKSI SESI EXPIRED 👇
       if (err.message.includes('401') || err.message.includes('Autentikasi') || err.message.includes('Gagal mengambil data')) {
         alert('Sesi login Anda telah berakhir. Silakan login kembali.');
         localStorage.removeItem('admin_user');
-        window.location.reload(); // Memaksa kembali ke halaman login
+        window.location.reload();
         return;
       }
-      // 👆 ========================================== 👆
 
       if (opts?.silent) {
         console.warn('Polling pendaftaran:', err);
@@ -215,31 +209,31 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
     setTimeout(() => setIsCopied(false), 3000);
   };
 
-  // Statistik Real-Time
+  // Statistik Real-Time (tanpa type assertion)
   const stats = useMemo(() => {
     const baru = allItems.filter(i => i.status === 'baru').length;
-    const tfNeedCheck = allItems.filter(i => (i as any).buktiTransferDikirim && i.status === 'baru').length;
+    const tfNeedCheck = allItems.filter(i => i.buktiTransferDikirim && i.status === 'baru').length;
     const diverifikasi = allItems.filter(i => i.status === 'diverifikasi' || i.status === 'dijadwalkan').length;
     const total = allItems.length;
     return { baru, tfNeedCheck, diverifikasi, total };
   }, [allItems]);
 
-  // Filter Data
+  // Filter Data (tanpa type assertion)
   const filteredItems = useMemo(() => {
     return allItems.filter(item => {
       if (statusFilter && item.status !== statusFilter) return false;
       if (sourceFilter && item.source !== sourceFilter) return false;
-      if (filterTfOnly && !(item as any).buktiTransferDikirim) return false;
+      if (filterTfOnly && !item.buktiTransferDikirim) return false;
 
       if (searchTerm.trim()) {
         const search = searchTerm.toLowerCase();
-        const matchText = 
+        const matchText =
           item.patientName?.toLowerCase().includes(search) ||
           item.id?.toLowerCase().includes(search) ||
           item.phone?.toLowerCase().includes(search) ||
           item.selectedDoctorId?.toLowerCase().includes(search) ||
-          ((item as any).kodeBooking && (item as any).kodeBooking.toLowerCase().includes(search)) ||
-          ((item as any).antrian && (item as any).antrian.toLowerCase().includes(search));
+          (item.kodeBooking && item.kodeBooking.toLowerCase().includes(search)) ||
+          (item.antrian && item.antrian.toLowerCase().includes(search));
         if (!matchText) return false;
       }
       return true;
@@ -260,7 +254,6 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
     );
   }
 
-  // B. JIKA PERANGKAT DITOLAK: KUNCI TOTAL DAN PERMANEN
   if (isDeviceAuthorized === false) {
     return (
       <div className="fixed inset-0 z-[99999] bg-slate-950 text-white flex items-center justify-center p-4 select-none">
@@ -289,14 +282,13 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
     );
   }
 
-  // Cek Device Authorized: Jika true, render dashboard
   return (
     <div className="min-h-screen bg-warm-ivory text-body-text font-sans">
-      
+
       {/* 1. HEADER DENGAN STATUS LISENSI PERANGKAT */}
       <header className="bg-gradient-to-r from-[#0B4F4A] via-[#0E625C] to-[#0B4F4A] text-white border-b border-[#147970] shadow-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          
+
           <div className="flex items-center space-x-3.5">
             <div className="h-12 w-12 bg-white rounded-2xl p-1.5 border border-white/20 flex items-center justify-center shadow-sm shrink-0">
               <img
@@ -323,7 +315,6 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
           </div>
 
           <div className="flex items-center space-x-3">
-            {/* TOMBOL GENERATOR LINK PENDAFTARAN */}
             <button
               onClick={handleOpenLinkModal}
               className="px-4 py-2.5 bg-warm-orange hover:bg-amber-500 text-headings font-black rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer shadow-md active:scale-95 border-none"
@@ -353,7 +344,7 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
 
       {/* 2. DASHBOARD BODY */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        
+
         {/* KPI CARDS */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           <div className="bg-white rounded-3xl p-5 border border-[#E2E8F0] shadow-sm">
@@ -393,10 +384,9 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
           </div>
         </div>
 
-        {/* CONTROLS BAR: SEARCH, DATE FILTER, STATUS & REFRESH */}
+        {/* CONTROLS BAR */}
         <div className="bg-white p-4 sm:p-5 rounded-3xl border border-[#E2E8F0] shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          
-          {/* Quick Search */}
+
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
@@ -408,14 +398,11 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
             />
           </div>
 
-          {/* Filter Group */}
           <div className="flex flex-wrap items-center gap-2">
-            
-            {/* Status Dropdown */}
             <select
               value={statusFilter}
               onChange={(e) => {
-                setStatusFilter(e.target.value as any);
+                setStatusFilter(e.target.value as PendaftaranStatus | '');
                 setFilterTfOnly(false);
               }}
               className="px-3 py-2.5 bg-soft-mint border border-[#CBD5E1] rounded-2xl text-xs font-bold text-body-text focus:outline-none focus:ring-2 focus:ring-headings cursor-pointer"
@@ -428,10 +415,9 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
               <option value="dibatalkan">Status: Dibatalkan</option>
             </select>
 
-            {/* Sumber Dropdown */}
             <select
               value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value as any)}
+              onChange={(e) => setSourceFilter(e.target.value as PendaftaranSource | '')}
               className="px-3 py-2.5 bg-soft-mint border border-[#CBD5E1] rounded-2xl text-xs font-bold text-body-text focus:outline-none focus:ring-2 focus:ring-headings cursor-pointer"
             >
               <option value="">Semua Sumber</option>
@@ -440,7 +426,6 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
               <option value="website">Sumber: Web Pasien</option>
             </select>
 
-            {/* Refresh Button */}
             <button
               onClick={() => load()}
               disabled={isRefreshing}
@@ -449,16 +434,22 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
               <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>{isRefreshing ? 'Memuat...' : 'Segarkan'}</span>
             </button>
-
           </div>
 
         </div>
 
+        {/* ERROR BANNER (jika gagal load awal) */}
+        {error && (
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold">
+            {error}
+          </div>
+        )}
+
         {/* DATA TABLE */}
         <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm overflow-hidden">
-          <PendaftaranTable 
-            items={filteredItems} 
-            loading={loading} 
+          <PendaftaranTable
+            items={filteredItems}
+            loading={loading}
             onSelect={setSelected}
             selectedId={selected?.id}
             currentPage={currentPage}
@@ -478,14 +469,11 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
         />
       )}
 
-      {/* ========================================================= */}
-      {/* 3. MODAL GENERATOR LINK PENDAFTARAN BARU */}
-      {/* ========================================================= */}
+      {/* MODAL GENERATOR LINK PENDAFTARAN BARU */}
       {isLinkModalOpen && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden text-left animate-scale-up border border-divider">
-            
-            {/* Modal Header */}
+
             <div className="p-6 bg-gradient-to-r from-[#0B4F4A] to-[#147970] text-white flex items-center justify-between">
               <div className="flex items-center space-x-2.5">
                 <Link className="h-5 w-5 text-warm-orange" />
@@ -493,7 +481,7 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
                   Generator Link Pendaftaran Pasien
                 </h3>
               </div>
-              <button 
+              <button
                 onClick={() => setIsLinkModalOpen(false)}
                 className="text-white/70 hover:text-white p-1 rounded-full cursor-pointer"
               >
@@ -501,7 +489,6 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
               </button>
             </div>
 
-            {/* Modal Body */}
             {!generatedResult ? (
               <form onSubmit={handleGenerateLink} className="p-6 space-y-4 text-xs font-sans">
                 <p className="text-body-text leading-relaxed">

@@ -1,27 +1,55 @@
-export type PendaftaranSource = 'website' | 'whatsapp_bot' | 'admin_manual';
+export type PendaftaranSource = 'link_webapp' | 'website' | 'whatsapp_bot' | 'admin_manual';
 export type PendaftaranStatus = 'baru' | 'diverifikasi' | 'dijadwalkan' | 'selesai' | 'dibatalkan';
+export type PatientType = 'BPJS' | 'Umum' | 'Asuransi' | 'Perusahaan';
 
 export interface Pendaftaran {
   id: string;
   source: PendaftaranSource;
   status: PendaftaranStatus;
-  createdAt: number;
-  updatedAt: number;
+  createdAt: string | number;
+  updatedAt: string | number;
 
+  // Identitas & Jaminan Pasien
   patientName: string;
   phone: string;
-  patientType: 'BPJS' | 'Umum' | 'Asuransi';
-  nik?: string;
-  address?: string;
+  patientType: PatientType | string;
+  patientStatus?: 'Baru' | 'Lama' | string;
+  noIdentitas?: string | null;
+  nik?: string | null;
+  address?: string | null;
+  noKartuAsuransi?: string | null;
 
+  // Dokumen Lampiran (Base64 / URL)
+  fotoKTP?: string | null;
+  fotoKartuAsuransi?: string | null;
+  fotoRujukan?: string | null;
+
+  // Jadwal & Poliklinik
+  selectedPoli?: string | null;
   selectedDoctorId: string;
+  selectedDoctorName?: string | null;
   selectedDate: string;
   selectedTimeSlot: string;
-  complaint?: string;
+  complaint?: string | null;
 
-  whatsappConsent: boolean;
+  // Pembayaran & Bukti Transfer
+  metodePembayaran?: 'transfer' | 'bayar_di_loket' | string;
+  bankTujuan?: string | null;
+  nominalBiaya?: number;
+  buktiTransferImage?: string | null;
+  buktiTransferDikirim?: boolean;
+
+  // Antrean & SIMRS
+  kodeBooking?: string | null;
+  antrian?: string | null;
+  estimasiLayanan?: string | null;
+  simrsPending?: boolean;
+
+  // Notifikasi & Catatan Admin
+  whatsappConsent?: boolean;
   waConfirmationSent?: boolean;
-  notes?: string;
+  adminNotes?: string | null;
+  notes?: string | null;
 }
 
 export const STATUS_LABEL: Record<PendaftaranStatus, string> = {
@@ -33,6 +61,7 @@ export const STATUS_LABEL: Record<PendaftaranStatus, string> = {
 };
 
 export const SOURCE_LABEL: Record<PendaftaranSource, string> = {
+  link_webapp: 'Link Undangan',
   website: 'Website',
   whatsapp_bot: 'Bot WhatsApp',
   admin_manual: 'Input Admin',
