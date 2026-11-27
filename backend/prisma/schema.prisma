@@ -270,15 +270,6 @@ model InsurancePartner {
   createdAt DateTime @default(now())
 }
 
-model BankAccount {
-  id            String   @id @default(uuid())
-  bankName      String
-  accountNumber String
-  accountHolder String
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-}
-
 model KpiRecord {
   id         String   @id @default(uuid())
   kpiCode    String   // Contoh: "KPI_IGD", "KPI_ICU"

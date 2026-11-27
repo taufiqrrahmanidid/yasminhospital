@@ -631,7 +631,7 @@ app.delete('/api/admin/banks/:id', requireAuth, requirePermission('MENU_CONTENT'
         console.error('[BANKS DELETE ERROR]', err);
         res.status(500).json({ error: 'Gagal nonaktifkan rekening.' });
     }
-);
+});
 
 
 // ============================================================
