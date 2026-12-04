@@ -1,5 +1,5 @@
 export type PendaftaranSource = 'link_webapp' | 'website' | 'whatsapp_bot' | 'admin_manual';
-export type PendaftaranStatus = 'baru' | 'diverifikasi' | 'dijadwalkan' | 'selesai' | 'dibatalkan';
+export type PendaftaranStatus = 'baru' | 'diverifikasi' | 'dijadwalkan' | 'selesai' | 'dibatalkan' | 'tidak_hadir';
 export type PatientType = 'BPJS' | 'Umum' | 'Asuransi' | 'Perusahaan';
 
 export interface Pendaftaran {
@@ -26,6 +26,7 @@ export interface Pendaftaran {
 
   // Jadwal & Poliklinik
   selectedPoli?: string | null;
+  serviceType?: string | null;
   selectedDoctorId: string;
   selectedDoctorName?: string | null;
   selectedDate: string;
@@ -33,7 +34,7 @@ export interface Pendaftaran {
   complaint?: string | null;
 
   // Pembayaran & Bukti Transfer
-  metodePembayaran?: 'transfer' | 'bayar_di_loket' | string;
+  metodePembayaran?: 'transfer' | 'bayar_di_loket' | 'penjamin' | string;
   bankTujuan?: string | null;
   nominalBiaya?: number;
   buktiTransferImage?: string | null;
@@ -58,6 +59,7 @@ export const STATUS_LABEL: Record<PendaftaranStatus, string> = {
   dijadwalkan: 'Dijadwalkan',
   selesai: 'Selesai',
   dibatalkan: 'Dibatalkan',
+  tidak_hadir: 'Tidak Hadir',
 };
 
 export const SOURCE_LABEL: Record<PendaftaranSource, string> = {

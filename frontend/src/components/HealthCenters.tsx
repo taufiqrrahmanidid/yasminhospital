@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Baby, Sparkles, HeartHandshake, Activity, Palmtree, Smile,
   Home, Accessibility, BedDouble, ShieldAlert, CheckCircle, CreditCard,
-  Phone, Check, Calendar, ArrowRight, CornerDownRight, ChevronLeft, ChevronRight
+  Phone, Check, Calendar, ArrowRight, CornerDownRight, ChevronLeft, ChevronRight, Award
 } from 'lucide-react';
 import { HEALTH_CENTERS } from '../data';
 import { HealthCenter } from '../types';
@@ -239,12 +239,14 @@ interface HealthCentersProps {
   onOpenBookingWizard: (doctorIdOrServiceType?: string) => void;
   selectedHealthCenterId?: string | null;
   onClearSelectedHealthCenter?: () => void;
+  mcuAccreditation?: string;
 }
 
 export default function HealthCenters({
   onOpenBookingWizard,
   selectedHealthCenterId,
-  onClearSelectedHealthCenter
+  onClearSelectedHealthCenter,
+  mcuAccreditation = 'ISO 9001:2015'
 }: HealthCentersProps) {
   const lang = useLanguage();
   const isEn = lang === 'EN';
@@ -252,8 +254,38 @@ export default function HealthCenters({
   const isZh = lang === 'ZH';
   const isAr = lang === 'AR';
 
+  const [centersList, setCentersList] = useState<HealthCenter[]>(HEALTH_CENTERS);
   const [activeCenterId, setActiveCenterId] = useState<string>('hc-2');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+
+  // Load CMS Menu Layanan dynamically from backend
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_BACKEND_URL}/api/clinic-services`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const mapped: HealthCenter[] = data.map((s: any) => {
+            const c = s.content && typeof s.content === 'object' ? s.content : {};
+            const fallbackStatic = HEALTH_CENTERS.find((h) => h.id === s.id);
+            return {
+              id: s.id,
+              title: s.name || fallbackStatic?.title || 'Layanan',
+              category: s.category || fallbackStatic?.category || 'Spesialisasi',
+              iconName: c.iconName || fallbackStatic?.iconName || 'Activity',
+              image: s.image || fallbackStatic?.image || '/assets/images/fasilitas/rsyasminfasilitas_rawatjalan.png',
+              shortDesc: c.shortDesc || s.description || fallbackStatic?.shortDesc || '',
+              longDesc: c.longDesc || s.description || fallbackStatic?.longDesc || '',
+              benefits: Array.isArray(c.benefits) ? c.benefits : (fallbackStatic?.benefits || []),
+              features: Array.isArray(c.features) ? c.features : (fallbackStatic?.features || []),
+              targetAudience: c.targetAudience ?? fallbackStatic?.targetAudience ?? ''
+            };
+          });
+          setCentersList(mapped);
+          setActiveCenterId((prev) => (mapped.some((m) => m.id === prev) ? prev : mapped[0].id));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Listen to outer selection (from home page quick access or footer links)
   useEffect(() => {
@@ -277,10 +309,10 @@ export default function HealthCenters({
     }
   }, [selectedHealthCenterId]);
 
-  const rawActiveCenter = HEALTH_CENTERS.find((hc) => hc.id === activeCenterId) || HEALTH_CENTERS[0];
+  const rawActiveCenter = centersList.find((hc) => hc.id === activeCenterId) || centersList[0] || HEALTH_CENTERS[0];
 
   const getTranslatedCenter = (hc: HealthCenter): HealthCenter => {
-    const translation = HEALTH_CENTERS_TRANSLATIONS[hc.id]?.[lang];
+    const translation = lang !== 'ID' ? HEALTH_CENTERS_TRANSLATIONS[hc.id]?.[lang] : null;
     if (translation) {
       return {
         ...hc,
@@ -304,6 +336,10 @@ export default function HealthCenters({
   };
 
   const activeCenter = getTranslatedCenter(rawActiveCenter);
+  const isActiveMcu =
+    activeCenter.id === 'hc-4' ||
+    activeCenter.title.toLowerCase().includes('mcu') ||
+    activeCenter.title.toLowerCase().includes('medical check');
 
   // Helper to map string to Lucide icon dynamically
   const renderIcon = (iconName: string) => {
@@ -396,7 +432,7 @@ export default function HealthCenters({
               </div>
               
               <div className="space-y-0.5 max-h-[750px] overflow-y-auto pr-1">
-                {HEALTH_CENTERS.map((hc) => {
+                {centersList.map((hc) => {
                   const isSelected = activeCenterId === hc.id;
                   const item = getTranslatedCenter(hc);
                   const isMedRehab = hc.id === 'hc-8';
@@ -457,11 +493,19 @@ export default function HealthCenters({
                 className="w-full h-full object-fill"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute bottom-6 left-6 right-6 text-white flex items-center justify-between">
+              <div className="absolute bottom-6 left-6 right-6 text-white flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <span className="px-3 py-1 bg-warm-orange text-headings text-[10px] font-bold tracking-widest uppercase rounded-full font-sans">
-                    {isEn ? `Category: ${activeCenter.category}` : isKr ? `분류: ${activeCenter.category}` : isZh ? `主要大类: ${activeCenter.category}` : isAr ? `الفئة: ${activeCenter.category}` : `Kategori: ${activeCenter.category}`}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-3 py-1 bg-warm-orange text-headings text-[10px] font-bold tracking-widest uppercase rounded-full font-sans">
+                      {isEn ? `Category: ${activeCenter.category}` : isKr ? `분류: ${activeCenter.category}` : isZh ? `主要大类: ${activeCenter.category}` : isAr ? `الفئة: ${activeCenter.category}` : `Kategori: ${activeCenter.category}`}
+                    </span>
+                    {isActiveMcu && (
+                      <span className="px-3 py-1 bg-emerald-500 text-white text-[10px] font-extrabold tracking-wider uppercase rounded-full font-sans inline-flex items-center gap-1 shadow-md border border-white/30">
+                        <Award className="h-3.5 w-3.5" />
+                        Terakreditasi {mcuAccreditation}
+                      </span>
+                    )}
+                  </div>
                   <h3 className="font-display font-extrabold text-2xl mt-2 tracking-tight drop-shadow-sm">
                     {activeCenter.title}
                   </h3>

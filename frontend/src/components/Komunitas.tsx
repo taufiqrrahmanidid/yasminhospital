@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import ClubDetail from './ClubDetail';
+import { ActiveTabType } from '../types';
 
-export default function Komunitas() {
+interface KomunitasProps {
+  onNavClick?: (tab: ActiveTabType) => void;
+  initialClubKeyword?: string;
+}
+
+export default function Komunitas({ onNavClick, initialClubKeyword }: KomunitasProps) {
   const [clubs, setClubs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedClub, setSelectedClub] = useState<any>(null);
@@ -10,14 +16,38 @@ export default function Komunitas() {
     fetch(`${import.meta.env.VITE_BACKEND_URL}/api/community-clubs`)
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data)) setClubs(data);
+        if (Array.isArray(data)) {
+          setClubs(data);
+        }
         setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (!initialClubKeyword) {
+      setSelectedClub(null);
+      return;
+    }
+    if (clubs.length > 0) {
+      const kw = initialClubKeyword.toLowerCase();
+      const matched = clubs.find(c => String(c.name || '').toLowerCase().includes(kw));
+      if (matched) setSelectedClub(matched);
+    }
+  }, [initialClubKeyword, clubs]);
+
   if (selectedClub) {
-    return <ClubDetail club={selectedClub} onBack={() => setSelectedClub(null)} />;
+    return (
+      <ClubDetail
+        club={selectedClub}
+        onBack={() => {
+          setSelectedClub(null);
+          if (initialClubKeyword && onNavClick) {
+            onNavClick('KOMUNITAS');
+          }
+        }}
+      />
+    );
   }
 
   return (
@@ -42,14 +72,14 @@ export default function Komunitas() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {clubs.map((club) => (
-              <div key={club.id} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+              <div key={club.id} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between text-left">
                 <div>
                   <h3 className="text-xl font-bold text-[#0B4F4A] mb-3">{club.name}</h3>
                   <p className="text-sm text-gray-600 mb-6 line-clamp-3 leading-relaxed">{club.description}</p>
                 </div>
-                <button 
+                <button
                   onClick={() => setSelectedClub(club)}
-                  className="w-full py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition-colors text-center"
+                  className="w-full py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition-colors text-center cursor-pointer"
                 >
                   Lihat Detail Komunitas →
                 </button>

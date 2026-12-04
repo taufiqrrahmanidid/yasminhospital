@@ -12,7 +12,8 @@
         "accreditation": "Terakreditasi Paripurna Kemenkes RI",
         "logo": null,
         "youtubeChannelId": null,
-        "updatedAt": "2026-11-03T06:41:12.289Z"
+        "updatedAt": "2026-11-03T06:41:12.289Z",
+        "mcuAccreditation": "ISO 9001:2015"
       }
     ],
     "polyclinics": [
@@ -246,6 +247,16 @@
         "status": "Aktif",
         "price": 200000,
         "activeSinceDate": "2026-10-27",
+        "inactiveSinceDate": ""
+      },
+      {
+        "code": "POL030",
+        "name": "MCU (Medical Check Up)",
+        "status": "Aktif",
+        "price": 350000,
+        "isMcu": true,
+        "accreditation": "ISO 9001:2015",
+        "activeSinceDate": "2026-11-06",
         "inactiveSinceDate": ""
       }
     ],
@@ -2241,7 +2252,7 @@
       {
         "id": "room-1",
         "type": "Rawat Inap",
-        "name": "Suite Resort Semeru",
+        "name": "Suite",
         "class": "Suite",
         "capacity": 5,
         "occupied": 2,
@@ -2250,7 +2261,7 @@
       {
         "id": "room-2",
         "type": "Rawat Inap",
-        "name": "VIP Ijen View",
+        "name": "VIP",
         "class": "VIP",
         "capacity": 10,
         "occupied": 6,
@@ -2259,7 +2270,7 @@
       {
         "id": "room-3",
         "type": "Rawat Inap",
-        "name": "Cempaka Indah",
+        "name": "Kelas 1",
         "class": "Kelas 1",
         "capacity": 15,
         "occupied": 10,
@@ -2268,7 +2279,7 @@
       {
         "id": "room-4",
         "type": "Rawat Inap",
-        "name": "Melati Asri",
+        "name": "Kelas 2",
         "class": "Kelas 2",
         "capacity": 20,
         "occupied": 14,
@@ -2277,7 +2288,7 @@
       {
         "id": "room-5",
         "type": "Rawat Inap",
-        "name": "Flamboyan Raya",
+        "name": "Kelas 3",
         "class": "Kelas 3",
         "capacity": 30,
         "occupied": 21,
@@ -2286,7 +2297,7 @@
       {
         "id": "room-6",
         "type": "ICU",
-        "name": "ICU Central Room",
+        "name": "ICU",
         "class": "ICU",
         "capacity": 8,
         "occupied": 4,
@@ -2295,7 +2306,7 @@
       {
         "id": "room-7",
         "type": "ICU",
-        "name": "ICU Isolation Negative Pressure",
+        "name": "ICU Isolasi",
         "class": "ICU Isolasi",
         "capacity": 4,
         "occupied": 1,
@@ -2304,7 +2315,7 @@
       {
         "id": "room-8",
         "type": "IGD",
-        "name": "Triage Bed Utama",
+        "name": "IGD Umum",
         "class": "IGD Umum",
         "capacity": 12,
         "occupied": 5,
@@ -2313,7 +2324,7 @@
       {
         "id": "room-9",
         "type": "IGD",
-        "name": "Kamar Resusitasi Jantung",
+        "name": "IGD Resusitasi",
         "class": "IGD Resusitasi",
         "capacity": 3,
         "occupied": 1,
@@ -2380,6 +2391,30 @@
         "accountHolder": "PT Kharisma Husada (RS Yasmin Banyuwangi)",
         "isActive": true,
         "createdAt": "2026-10-29T09:55:50.752Z"
+      },
+      {
+        "id": "bank-bri",
+        "bankName": "Bank BRI",
+        "accountNumber": "000701001899304",
+        "accountHolder": "PT Kharisma Husada (RS Yasmin Banyuwangi)",
+        "isActive": true,
+        "createdAt": "2026-11-27T07:28:25.879Z"
+      },
+      {
+        "id": "bank-bni",
+        "bankName": "Bank BNI",
+        "accountNumber": "0234567891",
+        "accountHolder": "PT Kharisma Husada (RS Yasmin Banyuwangi)",
+        "isActive": true,
+        "createdAt": "2026-11-27T07:28:25.879Z"
+      },
+      {
+        "id": "bank-bsi",
+        "bankName": "Bank BSI",
+        "accountNumber": "7123456789",
+        "accountHolder": "PT Kharisma Husada (RS Yasmin Banyuwangi)",
+        "isActive": true,
+        "createdAt": "2026-11-27T07:28:25.879Z"
       }
     ],
     "articles": [
@@ -2412,6 +2447,661 @@
         "publishedAt": "2026-10-28T08:47:37.206Z",
         "createdAt": "2026-10-28T08:47:37.206Z",
         "updatedAt": "2026-10-28T08:47:37.206Z"
+      }
+    ],
+    "clinicServices": [
+      {
+        "id": "hc-skincare",
+        "name": "Clinic Skincare",
+        "category": "Wellness",
+        "description": "Pusat perawatan kulit wajah estetika dan terapi kecantikan medis terpercaya di Banyuwangi, di bawah pengawasan langsung tim dokter spesialis kulit dengan produk formulasi klinis aman.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_rskincare.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Sparkles",
+          "shortDesc": "Pusat perawatan kulit wajah estetika dan terapi kecantikan medis terpercaya di Banyuwangi, di bawah pengawasan langsung tim dokter spesialis kulit dengan produk formulasi klinis aman.",
+          "longDesc": "Pusat perawatan kulit wajah estetika dan terapi kecantikan medis terpercaya di Banyuwangi, di bawah pengawasan langsung tim dokter spesialis kulit dengan produk formulasi klinis aman.\n\nDitangani langsung oleh dokter berpengalaman menggunakan produk medis teruji klinis serta teknologi perawatan kulit modern.",
+          "benefits": [
+            "Konsultasi Spesialis Kulit & Kelamin",
+            "Terapi Laser Nd:YAG Premium",
+            "Skin Booster & Facial Treatment Custom"
+          ],
+          "features": [
+            "Perawatan Peremajaan Kulit (Anti-Aging Therapy)",
+            "Tindakan Eksisi Sederhana Kasus Kulit",
+            "Peeling Kimiawi & Mikrodermabrasi Medis",
+            "Formula Skincare Resep Dokter Sangat Aman & Teruji"
+          ],
+          "targetAudience": "Pasien umum yang menginginkan perawatan kulit sehat dan estetika medis aman."
+        }
+      },
+      {
+        "id": "hc-2",
+        "name": "Persalinan Metode ERACS",
+        "category": "Unggulan",
+        "description": "Persalinan Caesar dengan Pemulihan Lebih Cepat dan Nyaman",
+        "image": "/assets/images/layan/rsyasminlayan_eracs_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Sparkles",
+          "shortDesc": "Persalinan Caesar dengan Pemulihan Lebih Cepat dan Nyaman",
+          "longDesc": "**ERACS (Enhanced Recovery After Caesarean Surgery)** adalah metode modern dalam tindakan operasi caesar yang dirancang untuk membantu ibu pulih lebih cepat setelah persalinan. Program ini menggabungkan berbagai pendekatan medis berbasis bukti untuk mengurangi nyeri, mual, dan ketidaknyamanan pasca operasi sehingga proses pemulihan menjadi lebih optimal.\n\n**Bagaimana ERACS Dilakukan?** Program ERACS melibatkan persiapan sebelum operasi, teknik anestesi yang lebih nyaman, pengendalian nyeri yang efektif, serta mobilisasi dini setelah operasi. Seluruh proses dilakukan oleh tim multidisiplin yang terdiri dari dokter spesialis obstetri dan ginekologi, dokter anestesi, perawat, serta tenaga kesehatan lainnya untuk memastikan keselamatan dan kenyamanan ibu.\n\n**Siapa yang Dapat Menjalani ERACS?** Metode ERACS dapat dipertimbangkan bagi ibu hamil yang akan menjalani persalinan melalui operasi caesar sesuai dengan kondisi medis dan hasil evaluasi dokter. Tim medis akan melakukan penilaian terlebih dahulu untuk menentukan apakah pasien memenuhi kriteria program ERACS.\n\n**Fokus Utama ERACS** Bukan hanya keberhasilan operasi, tetapi juga memastikan ibu dapat:\n👩 Pulih lebih cepat\n🍼 Menyusui lebih dini\n🤱 Membangun ikatan dengan bayi sejak awal\n🏠 Kembali beraktivitas dengan nyaman dalam waktu yang lebih singkat\n\n**RS Yasmin menghadirkan layanan Persalinan Caesar dengan metode ERACS sebagai bentuk komitmen dalam memberikan pengalaman persalinan yang lebih nyaman, aman, dan berorientasi pada pemulihan optimal bagi ibu dan bayi.**",
+          "benefits": [
+            "Nyeri pasca operasi lebih terkontrol",
+            "Mengurangi mual dan muntah setelah operasi",
+            "Membantu ibu lebih cepat bergerak dan berjalan",
+            "Mempercepat proses pemulihan pasca persalinan",
+            "Mempercepat pemberian ASI dan bonding ibu dengan bayi",
+            "Mengurangi lama rawat inap di rumah sakit",
+            "Meningkatkan kenyamanan dan kepuasan pasien"
+          ],
+          "features": [
+            "Kamar VIP Pasca Persalinan",
+            "Paket Rooming-In Premium",
+            "Makanan Bernutrisi Seimbang Sesuai Selera"
+          ],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-1",
+        "name": "Klinik Ibu & Anak",
+        "category": "Unggulan",
+        "description": "Melindungi Tumbuh Kembang Si Kecil, Menemani Setiap Fase Kehidupan Ibu",
+        "image": "/assets/images/layan/rsyasminlayan_kia_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Baby",
+          "shortDesc": "Melindungi Tumbuh Kembang Si Kecil, Menemani Setiap Fase Kehidupan Ibu",
+          "longDesc": "Kehadiran buah hati merupakan perjalanan berharga yang dimulai sejak masa kehamilan hingga tumbuh kembang anak. Untuk itu, **Klinik Ibu & Anak RS Yasmin** hadir sebagai pusat layanan kesehatan terpadu yang memberikan pendampingan menyeluruh bagi ibu dan anak dalam suasana yang nyaman, aman, dan menyenangkan.\n\nDirancang dengan konsep **Family Resort Healthcare**, Klinik Ibu & Anak RS Yasmin memadukan pelayanan medis berkualitas dengan lingkungan yang ramah keluarga. Area pelayanan didukung oleh **Kids Corner**, taman penyembuhan semi terbuka, serta ruang tunggu yang nyaman sehingga kunjungan ke rumah sakit menjadi pengalaman yang lebih menyenangkan bagi anak maupun orang tua.\n\nDengan dukungan dokter spesialis anak, dokter spesialis obstetri dan ginekologi, bidan profesional, serta tenaga kesehatan berpengalaman, kami siap mendampingi setiap tahap perjalanan keluarga Anda, mulai dari program kehamilan, pemeriksaan kehamilan, persalinan, perawatan pasca melahirkan, imunisasi, hingga pemantauan tumbuh kembang anak.\n\n🤱 **Layanan Ibu**\n🩺 **Pemeriksaan Kehamilan Komprehensif**\nPemantauan kesehatan ibu dan janin secara berkala untuk memastikan kehamilan berjalan sehat dan optimal.\n\n📺 **USG 4D Live HD**\nNikmati pengalaman melihat perkembangan janin dengan teknologi **USG 4D Live HD** yang menghasilkan gambar lebih jelas, detail, dan realistis sehingga membantu dokter melakukan evaluasi kondisi janin secara lebih optimal.\n\n🤰 **Persiapan Persalinan**\nKonsultasi dan edukasi mengenai proses persalinan, pilihan metode persalinan, hingga perawatan pasca melahirkan.\n\n🎓 **Kelas Ibu Hamil Gratis**\nProgram edukasi yang membantu calon ibu memahami kehamilan, persalinan, perawatan bayi baru lahir, serta persiapan menyusui.\n\n🏃 **Senam Hamil Gratis**\nLatihan khusus yang dirancang untuk membantu menjaga kebugaran ibu hamil, mengurangi keluhan selama kehamilan, dan mempersiapkan tubuh menghadapi proses persalinan.\n\n🍼 **Pendampingan Laktasi**\nDidukung oleh **Bidan Konselor Laktasi Bersertifikat** yang siap membantu ibu dalam proses menyusui, mengatasi kendala laktasi, serta mendukung keberhasilan pemberian ASI eksklusif.\n\n👶 **Layanan Anak**\n🩺 **Pemeriksaan Kesehatan Anak**\nLayanan konsultasi dan pemeriksaan kesehatan anak mulai dari bayi, balita, hingga remaja.\n\n🛡️ **Klinik Vaksinasi Anak**\nProgram imunisasi lengkap dalam suasana yang ceria dan ramah anak untuk membantu melindungi buah hati dari berbagai penyakit yang dapat dicegah dengan vaksinasi.\n\n🌱 **Pemantauan Tumbuh Kembang**\nEvaluasi rutin pertumbuhan fisik, perkembangan motorik, bahasa, sosial, dan kognitif anak untuk memastikan setiap tahap tumbuh kembang berjalan optimal.\n\n🍎 **Konsultasi Nutrisi Anak**\nPendampingan bagi orang tua dalam memenuhi kebutuhan gizi anak sesuai usia dan tahap perkembangannya.\n\n**🌿 Fasilitas Kenyamanan Tambahan**\n🍼 Ruang Menyusui Nyaman\nArea khusus yang dirancang untuk memberikan privasi dan kenyamanan bagi ibu menyusui selama berada di rumah sakit.\n\n**🎠 Kids Indoor & Outdoor Oasis**\nArea bermain yang aman dan menyenangkan untuk membantu anak tetap aktif, nyaman, dan tidak merasa takut selama berada di lingkungan rumah sakit.\n\n**🌱 Taman Edukasi Interaktif**\nRuang terbuka yang mendukung aktivitas belajar dan bermain anak melalui berbagai elemen edukatif yang menarik.\n\n**🧸 Kids Corner Ramah Anak**\nRuang tunggu khusus anak dengan suasana yang menyenangkan untuk mengurangi kecemasan saat menunggu pemeriksaan.\n\n**⭐ Mengapa Memilih Klinik Ibu & Anak RS Yasmin?**\n✅ Konsep pelayanan keluarga dengan nuansa resort yang nyaman\n✅ Dokter spesialis anak dan kandungan berpengalaman\n✅ USG 4D Live HD dengan kualitas gambar yang lebih detail\n✅ Bidan dan konselor laktasi bersertifikat\n✅ Kelas ibu hamil dan senam hamil gratis\n✅ Klinik vaksinasi anak yang ramah dan menyenangkan\n✅ Pemantauan tumbuh kembang yang komprehensif\n✅ Lingkungan yang mendukung kenyamanan ibu dan anak\n\n**💚 Komitmen Kami**\nDi Klinik Ibu & Anak RS Yasmin, kami percaya bahwa kesehatan ibu dan anak merupakan fondasi utama terbentuknya keluarga yang sehat dan bahagia. Karena itu, kami menghadirkan pelayanan yang tidak hanya berfokus pada aspek medis, tetapi juga pada kenyamanan, edukasi, dan pengalaman terbaik bagi setiap keluarga.\n\n\"Menemani Setiap Langkah Ibu, Menjaga Setiap Tumbuh Kembang Buah Hati.\" 👩‍🍼👶🌿🏥",
+          "benefits": [
+            "Pemeriksaan USG 4D Live HD",
+            "Klinik Vaksinasi Anak bersuasana ceria",
+            "Tim Pendamping Bidan Laktasi bersertifikat",
+            "Kelas Ibu Hamil dan Senam Hamil gratis"
+          ],
+          "features": [
+            "Ruang Menyusui Nyaman",
+            "Kids Indoor and Outdoor Oasis",
+            "Taman Edukasi Interaktif"
+          ],
+          "targetAudience": "Ibu Hamil, Bayi, Anak-anak, dan Orang Tua Baru"
+        }
+      },
+      {
+        "id": "hc-7",
+        "name": "Yasmin Home Care",
+        "category": "Layanan",
+        "description": "Perawatan Profesional di Kenyamanan Rumah Anda",
+        "image": "/assets/images/layan/rsyasminlayan_homecare_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Home",
+          "shortDesc": "Perawatan Profesional di Kenyamanan Rumah Anda",
+          "longDesc": "RS Yasmin Home Care adalah layanan kesehatan yang menghadirkan tenaga medis profesional langsung ke rumah pasien. Layanan ini dirancang untuk memberikan kemudahan, kenyamanan, dan keamanan bagi pasien yang membutuhkan pemeriksaan, konsultasi, maupun tindakan medis tanpa harus datang ke rumah sakit.\n\nDengan dukungan dokter dan tenaga kesehatan berpengalaman, pasien tetap dapat memperoleh pelayanan kesehatan berkualitas di lingkungan rumah yang lebih nyaman dan mendukung proses pemulihan.\n\n**👨‍⚕️ Layanan Dokter**\n\nRS Yasmin Home Care menyediakan layanan kunjungan dokter ke rumah untuk berbagai kebutuhan kesehatan, antara lain:\n\n**• Dokter Spesialis:**\n- Konsultasi dan pemeriksaan oleh dokter spesialis sesuai kebutuhan pasien.\n- Monitoring kondisi pasien pasca rawat inap.\n- Evaluasi dan tindak lanjut pengobatan.\n- Pendampingan pasien dengan penyakit kronis.\n\n**• Dokter Umum:**\n- Pemeriksaan kesehatan umum.\n- Penanganan keluhan medis ringan hingga sedang.\n- Kontrol kesehatan rutin.\n- Edukasi kesehatan bagi pasien dan keluarga.\n\n**🧪 Layanan Laboratorium**\n\nUntuk memberikan kemudahan yang lebih optimal, RS Yasmin Home Care juga menyediakan layanan laboratorium di rumah.\n\n**• Pengambilan Sampel Darah:**\n- Pemeriksaan laboratorium tanpa harus datang ke rumah sakit.\n- Petugas laboratorium datang langsung ke lokasi pasien.\n- Hasil pemeriksaan diproses sesuai standar laboratorium rumah sakit.\n- Cocok untuk lansia, pasien pasca operasi, ibu hamil, dan pasien dengan keterbatasan mobilitas.\n\n**🎯 Keunggulan Layanan:**\n- Pelayanan langsung di rumah pasien.\n- Mengurangi risiko paparan penyakit di fasilitas kesehatan.\n- Lebih nyaman bagi lansia dan pasien dengan keterbatasan mobilitas.\n- Ditangani oleh tenaga kesehatan profesional RS Yasmin.\n- Mendukung pemantauan kesehatan secara berkelanjutan.\n- Mempermudah pasien dan keluarga dalam memperoleh layanan medis.\n\n**📞 Informasi Layanan**\n**RS Yasmin Home Care**\n📱 0852-5935-3001\n\n**🕒 Jam Operasional**\nSenin – Sabtu\n07.00 – 15.30 WIB\n\nMotto Layanan\n**\"Membawa Pelayanan Kesehatan Berkualitas dari RS Yasmin Langsung ke Rumah Anda.\"**",
+          "benefits": [
+            "Pelayanan langsung di rumah pasien secara nyaman",
+            "Mengurangi risiko paparan penyakit di fasilitas kesehatan",
+            "Sangat mendukung pemulihan lansia & keterbatasan mobilitas",
+            "Ditangani bersertifikat oleh tim medis ahli RS Yasmin",
+            "Mendukung pemantauan kesehatan berkala berkelanjutan",
+            "Mempermudah pasien & keluarga memperolah layanan medis"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-5",
+        "name": "Klinik Berhenti Merokok",
+        "category": "Wellness",
+        "description": "Solusi Komprehensif untuk Hidup Lebih Sehat Tanpa Rokok",
+        "image": "/assets/images/layan/rsyasminlayan_stoprokok_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Smoking",
+          "shortDesc": "Solusi Komprehensif untuk Hidup Lebih Sehat Tanpa Rokok",
+          "longDesc": "Klinik Berhenti Merokok RS Yasmin adalah layanan kesehatan terpadu yang membantu perokok aktif menghentikan kebiasaan merokok secara aman, terarah, dan berkelanjutan. Program ini dirancang tidak hanya untuk menghentikan kebiasaan merokok, tetapi juga untuk mengatasi ketergantungan nikotin baik dari sisi fisik, psikologis, maupun perilaku.\n\nMerokok bukan sekadar kebiasaan, melainkan bentuk ketergantungan yang melibatkan berbagai faktor biologis, psikologis, sosial, dan lingkungan. Oleh karena itu, proses berhenti merokok sering kali memerlukan pendampingan profesional agar peluang keberhasilannya lebih tinggi.\n\n### Pendekatan Multidisiplin\nProgram ini ditangani oleh tim tenaga kesehatan dari berbagai disiplin ilmu yang bekerja secara terintegrasi, antara lain:\n\n**👨‍⚕️ Dokter Umum Terlatih**\nMelakukan skrining awal, penilaian tingkat ketergantungan nikotin, pemantauan perkembangan pasien, serta edukasi mengenai risiko kesehatan akibat merokok.\n\n**🫁 Dokter Spesialis Paru**\nMengevaluasi kondisi kesehatan paru dan saluran pernapasan, mendeteksi dampak merokok terhadap fungsi paru, serta memberikan penanganan apabila telah terjadi gangguan pernapasan.\n\n**🧠 Psikiater**\nMembantu mengatasi aspek psikologis ketergantungan rokok, seperti kecemasan, stres, depresi, gangguan suasana hati, dan dorongan kuat untuk kembali merokok.\n\n**🦴 Dokter Spesialis Rehabilitasi Medik**\nMembantu meningkatkan kualitas hidup pasien melalui program latihan fisik, peningkatan kapasitas paru, serta pemulihan kondisi kesehatan secara menyeluruh.\n\n**👥 Tim Pendukung Lainnya**\nMelibatkan tenaga kesehatan lain sesuai kebutuhan pasien untuk memberikan pendampingan yang lebih optimal selama proses berhenti merokok.\n\n**Durasi Program**\nProgram berhenti merokok dilaksanakan selama 3 bulan (12 minggu) dengan pemantauan dan evaluasi berkala.\n\nPeriode tiga bulan dipilih karena merupakan fase kritis dalam proses pemulihan dari ketergantungan nikotin and pembentukan kebiasaan hidup baru tanpa rokok.\n\n**Tahapan Program**\n**1. Assessment Awal**\nPada tahap ini dilakukan:\n• Wawancara riwayat merokok\n• Penilaian tingkat ketergantungan nikotin\n• Pemeriksaan kesehatan umum\n• Pemeriksaan fungsi paru (bila diperlukan)\n• Evaluasi kondisi psikologis\n• Penentuan target tanggal berhenti merokok\n\n**2. Konseling Berhenti Merokok**\nKonseling dilakukan secara individual untuk membantu pasien:\n• Mengenali pemicu keinginan merokok\n• Mengembangkan strategi menghadapi godaan merokok\n• Mengubah pola pikir dan perilaku terkait rokok\n• Meningkatkan motivasi berhenti merokok\n• Membangun komitmen jangka panjang\n\n**3. Terapi Farmakologis**\nApabila diperlukan, dokter dapat memberikan terapi obat untuk membantu mengurangi gejala putus nikotin (nicotine withdrawal syndrome), seperti:\n• Gelisah\n• Mudah marah\n• Sulit konsentrasi\n• Gangguan tidur\n• Nafsu merokok yang kuat (craving)\n\nPemberian terapi dilakukan berdasarkan evaluasi medis dan kondisi masing-masing pasien.\n\n**4. Hipnoterapi**\nHipnoterapi digunakan sebagai terapi pendukung untuk membantu:\n• Mengurangi dorongan merokok\n• Meningkatkan motivasi berhenti merokok\n• Mengubah pola pikir bawah sadar terhadap rokok\n• Memperkuat komitmen pasien terhadap gaya hidup sehat\n\nTerapi ini dilakukan oleh tenaga profesional yang kompeten sesuai indikasi.\n\n**5. Monitoring dan Evaluasi Berkala**\nSelama program berlangsung, pasien akan mendapatkan:\n• Pemantauan perkembangan secara berkala\n• Evaluasi keberhasilan terapi\n• Penyesuaian strategi apabila diperlukan\n• Dukungan motivasi berkelanjutan\n• Pencegahan kekambuhan (relapse prevention)\n\n**Mengatasi Gejala Putus Nikotin**\nKetika seseorang berhenti merokok, tubuh akan mengalami proses adaptasi akibat tidak lagi menerima nikotin. Kondisi ini dikenal sebagai withdrawal syndrome atau gejala putus nikotin.\n\n**Gejala yang sering muncul antara lain:**\n• Keinginan kuat untuk merokok\n• Mudah marah\n• Gelisah dan cemas\n• Sulit tidur\n• Sulit berkonsentrasi\n• Nafsu makan meningkat\n• Perubahan suasana hati\n\nMelalui kombinasi konseling, terapi medis, hipnoterapi, dan pendampingan profesional, gejala-gejala tersebut dapat dikelola dengan lebih baik sehingga peluang keberhasilan berhenti merokok menjadi lebih tinggi.\n\n**Manfaat Mengikuti Program**\nSetelah berhenti merokok, berbagai manfaat kesehatan dapat dirasakan, antara lain:\n❤️ Menurunkan risiko penyakit jantung dan stroke\n🫁 Memperbaiki fungsi paru dan pernapasan\n🩺 Mengurangi risiko kanker akibat rokok\n👨‍👩‍👧‍👦 Melindungi keluarga dari paparan asap rokok\n💰 Menghemat pengeluaran untuk membeli rokok\n😊 Meningkatkan kualitas hidup dan kebugaran tubuh\n🌱 Mendukung gaya hidup sehat jangka panjang\n\n**Komitmen RS Yasmin**\nKlinik Berhenti Merokok RS Yasmin hadir untuk membantu masyarakat terbebas dari ketergantungan rokok melalui pendekatan ilmiah, profesional, dan berpusat pada pasien. Dengan dukungan tim multidisiplin and metode terapi yang komprehensif, kami berupaya meningkatkan keberhasilan berhenti merokok sekaligus menciptakan kualitas hidup yang lebih sehat bagi pasien dan keluarganya.\n\n**\"Berhenti Merokok Hari Ini, Investasi Kesehatan untuk Masa Depan.\" 🚭**",
+          "benefits": [
+            "Menurunkan risiko penyakit jantung dan stroke",
+            "Memperbaiki fungsi paru dan pernapasan",
+            "Mengurangi risiko kanker akibat rokok",
+            "Melindungi keluarga dari paparan asap rokok",
+            "Menghemat pengeluaran untuk membeli rokok",
+            "Meningkatkan kualitas hidup dan kebugaran tubuh",
+            "Mendukung gaya hidup sehat jangka panjang"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-3",
+        "name": "Klinik Fertilitas",
+        "category": "Spesialisasi",
+        "description": "Mendampingi Perjalanan Moms & Dad Menuju Kehadiran Buah Hati",
+        "image": "/assets/images/layan/rsyasminlayan_fertilitas_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "HeartHandshake",
+          "shortDesc": "Mendampingi Perjalanan Moms & Dad Menuju Kehadiran Buah Hati",
+          "longDesc": "Klinik Fertilitas Indonesia RS Yasmin hadir sebagai layanan kesehatan reproduksi yang membantu pasangan suami istri mewujudkan impian memiliki buah hati. Melalui kerja sama dengan Klinik Fertilitas Indonesia Morula, salah satu jaringan layanan fertilitas terkemuka di Indonesia, kami menghadirkan layanan yang komprehensif, modern, dan didukung oleh tim medis berpengalaman di bidang reproduksi.\n\nSetiap pasangan memiliki perjalanan yang unik dalam merencanakan kehamilan. Oleh karena itu, Klinik Fertilitas Indonesia RS Yasmin menyediakan pendekatan yang personal melalui pemeriksaan menyeluruh, konsultasi medis, serta program penanganan yang disesuaikan dengan kondisi masing-masing pasangan.\n\n### Layanan yang Tersedia\n\n👩‍⚕️ **Konsultasi Kesuburan Pasangan**\n• Evaluasi kondisi kesehatan reproduksi suami dan istri.\n• Identifikasi faktor-faktor yang dapat memengaruhi kesuburan.\n• Penyusunan rencana program kehamilan yang sesuai.\n\n🩺 **Pemeriksaan Fertilitas**\n• Pemeriksaan hormon reproduksi.\n• Analisis sperma.\n• USG reproduksi.\n• Pemeriksaan penunjang lainnya sesuai indikasi medis.\n\n💑 **Program Kehamilan**\n• Konsultasi dan pendampingan program hamil alami.\n• Pemantauan masa subur.\n• Terapi fertilitas sesuai kebutuhan pasien.\n\n🔬 **Layanan Fertilitas Lanjutan**\n• Inseminasi Intrauterin (IUI).\n• Program Bayi Tabung (IVF) melalui jaringan Morula.\n• Teknologi reproduksi berbantu lainnya sesuai indikasi medis.\n\n### Keunggulan Klinik Fertilitas Indonesia RS Yasmin\n✅ Didukung oleh jaringan dan standar layanan Morula Indonesia.\n✅ Tim dokter yang berpengalaman di bidang fertilitas dan kesehatan reproduksi.\n✅ Pemeriksaan dan penanganan yang komprehensif dalam satu layanan terpadu.\n✅ Pendampingan yang personal and berorientasi pada kebutuhan pasangan.\n✅ Teknologi dan metode penanganan fertilitas yang modern dan berbasis bukti ilmiah.\n\n### Komitmen Kami\nKami memahami bahwa perjalanan menuju kehamilan dapat menjadi proses yang penuh harapan sekaligus tantangan bagi setiap pasangan. Oleh karena itu, Klinik Fertilitas Indonesia RS Yasmin berkomitmen untuk memberikan pelayanan yang profesional, nyaman, dan penuh empati agar Moms & Dad mendapatkan pendampingan terbaik dalam setiap langkah menuju hadirnya buah hati yang dinantikan.\n\n\"Bersama Klinik Fertilitas Indonesia RS Yasmin dan Morula, wujudkan harapan untuk melengkapi kebahagiaan keluarga Anda.\" 👶💚",
+          "benefits": [
+            "Konsultasi privat eksklusif bersama Spesialis Kebidanan & Fertilitas",
+            "Analisis sperma terkomputerisasi termodern (CASA)",
+            "Terapi hormon, pemicu ovulasi, dan program inseminasi buatan (IUI)",
+            "Dukungan psikologis konselor kesuburan demi kesehatan mental pasangan"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-13",
+        "name": "Klinik Kesehatan Haji & Umroh",
+        "category": "Wellness",
+        "description": "Persiapan Ibadah Suci Anda dengan Kondisi Kesehatan yang Prima",
+        "image": "/assets/images/layan/rsyasminlayan_hajiumroh_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Palmtree",
+          "shortDesc": "Persiapan Ibadah Suci Anda dengan Kondisi Kesehatan yang Prima",
+          "longDesc": "Ibadah Haji dan Umroh merupakan perjalanan spiritual yang membutuhkan kesiapan fisik, mental, dan kesehatan yang optimal. Aktivitas ibadah yang padat, perubahan cuaca, perbedaan lingkungan, serta perjalanan yang panjang menuntut setiap jamaah memiliki kondisi kesehatan yang baik agar dapat menjalankan seluruh rangkaian ibadah dengan aman dan nyaman.\n\nUntuk mendukung persiapan tersebut, RS Yasmin Banyuwangi menghadirkan layanan Medical Check Up (MCU) Haji & Umroh yang dirancang khusus untuk mengevaluasi kondisi kesehatan calon jamaah secara menyeluruh sebelum keberangkatan.\n\nDidukung oleh laboratorium yang telah memperoleh Sertifikasi Internasional ISO 9001 dan Akreditasi KAN (Komite Akreditasi Nasional), pemeriksaan dilakukan dengan standar mutu yang terpercaya sehingga hasil pemeriksaan dapat menjadi dasar yang akurat dalam mempersiapkan perjalanan ibadah.\n\n### Mengapa MCU Haji & Umroh Penting?\n\nPemeriksaan kesehatan sebelum keberangkatan bertujuan untuk:\n\n🩺 Mengetahui kondisi kesehatan secara menyeluruh.\n❤️ Mendeteksi dini faktor risiko penyakit yang dapat mengganggu pelaksanaan ibadah.\n🫁 Memastikan kesiapan fisik menghadapi aktivitas ibadah yang cukup berat.\n💊 Memberikan rekomendasi medis dan pengobatan apabila ditemukan kondisi tertentu.\n✈️ Membantu jamaah berangkat dengan lebih tenang, aman, dan nyaman.\n\n### Pemeriksaan yang Dilakukan\n\nPaket MCU Haji & Umroh RS Yasmin meliputi pemeriksaan:\n\n**Pemeriksaan Darah**\n• Darah Lengkap\n• Gula Darah Puasa\n• Gula Darah 2 Jam PP\n• Kolesterol Total\n• Trigliserida\n• HDL\n• LDL\n• Asam Urat (Uric Acid)\n\n**Pemeriksaan Fungsi Ginjal**\n• BUN/Urea\n• Kreatinin\n\n**Pemeriksaan Fungsi Hati**\n• SGOT\n• SGPT\n\n**Pemeriksaan Penunjang**\n• Urine Rutin\n• Golongan Darah\n• Elektrokardiografi (ECG/EKG)\n• Foto Thorax (Rontgen Dada AP/PA)\n\n**Imunisasi**\n• Vaksin Influenza (sesuai paket yang dipilih)\n\n### Pilihan Paket MCU\n\n**Paket Madinah**\n\nPemeriksaan kesehatan lengkap untuk persiapan Haji dan Umroh.\n✔ Pemeriksaan laboratorium\n✔ Pemeriksaan jantung (ECG)\n✔ Pemeriksaan radiologi thorax\n✔ Tidak termasuk vaksin\n\n**Paket Mekkah**\n\nPaket pemeriksaan yang lebih komprehensif dengan tambahan vaksinasi.\n\n✔ Seluruh pemeriksaan Paket Madinah\n✔ Vaksin Influenza\n✔ Persiapan kesehatan yang lebih optimal sebelum keberangkatan\n\n### Keunggulan Layanan MCU Haji & Umroh RS Yasmin\n✅ Pemeriksaan lengkap dalam satu layanan terpadu\n✅ Laboratorium bersertifikat internasional\n✅ Ditangani oleh tenaga medis profesional dan berpengalaman\n✅ Hasil pemeriksaan cepat dan terpercaya\n✅ Membantu mendeteksi faktor risiko kesehatan sebelum keberangkatan\n✅ Mendukung persiapan ibadah yang lebih aman dan nyaman\n\n### Komitmen Kami\n\nRS Yasmin Banyuwangi berkomitmen membantu calon jamaah Haji dan Umroh mempersiapkan perjalanan ibadah dengan kondisi kesehatan terbaik. Melalui pemeriksaan yang menyeluruh dan standar pelayanan yang berkualitas, kami ingin memastikan setiap jamaah dapat menjalankan ibadah dengan lebih tenang, sehat, dan khusyuk.\n\n🕋 **\"Persiapkan kesehatan Anda hari ini, agar dapat beribadah dengan nyaman dan penuh ketenangan di Tanah Suci.\"**\n\n**Medical Check Up Haji & Umroh RS Yasmin Banyuwangi**\nSehat Berangkat, Nyaman Beribadah, Selamat Kembali.",
+          "benefits": [
+            "Pemeriksaan lengkap dalam satu layanan terpadu",
+            "Laboratorium bersertifikat internasional",
+            "Ditangani oleh tenaga medis profesional dan berpengalaman",
+            "Hasil pemeriksaan cepat dan terpercaya",
+            "Membantu mendeteksi faktor risiko kesehatan sebelum keberangkatan",
+            "Mendukung persiapan ibadah yang lebih aman dan nyaman"
+          ],
+          "features": [
+            "Paket Madinah",
+            "Paket Mekkah",
+            "Vaksinasi Influenza"
+          ],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-4",
+        "name": "Klinik Medical Check Up (MCU)",
+        "category": "Wellness",
+        "description": "Menyediakan layanan pemeriksaan kesehatan menyeluruh secara dini, akurat, dan komprehensif.",
+        "image": "/assets/images/layan/rsyasminlayan_mcu_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Activity",
+          "shortDesc": "Menyediakan layanan pemeriksaan kesehatan menyeluruh secara dini, akurat, dan komprehensif.",
+          "longDesc": "**Investasi Terbaik untuk Menjaga Kesehatan Anda**\n\nKlinik Medical Check Up (MCU) RS Yasmin Banyuwangi menyediakan layanan pemeriksaan kesehatan menyeluruh yang bertujuan untuk mengetahui kondisi kesehatan seseorang secara dini, akurat, dan komprehensif. Pemeriksaan kesehatan berkala sangat penting untuk mendeteksi faktor risiko maupun penyakit sejak tahap awal, bahkan sebelum muncul gejala yang dirasakan.\n\nMelalui serangkaian pemeriksaan medis, laboratorium, dan penunjang diagnostik, Medical Check Up membantu individu maupun perusahaan dalam memantau kondisi kesehatan, menjaga produktivitas, serta mengambil langkah pencegahan yang tepat untuk menjaga kualitas hidup.\n\n### Mengapa Medical Check Up Penting?\n\nBanyak penyakit seperti hipertensi, diabetes, penyakit jantung, gangguan ginjal, hingga gangguan fungsi hati berkembang tanpa gejala pada tahap awal. Dengan melakukan MCU secara berkala, berbagai kondisi tersebut dapat dideteksi lebih dini sehingga penanganan dapat dilakukan lebih cepat dan efektif.\n\n### Manfaat Medical Check Up\n\n✅ Mengetahui kondisi kesehatan secara menyeluruh\n✅ Deteksi dini berbagai penyakit dan faktor risiko\n✅ Memantau kesehatan secara berkala\n✅ Mendukung persyaratan pendidikan, pekerjaan, dan profesi tertentu\n✅ Membantu menjaga produktivitas dan kualitas hidup\n✅ Menentukan langkah pencegahan dan pengobatan yang tepat\n\n### Layanan Medical Check Up RS Yasmin\n\nRS Yasmin Banyuwangi menyediakan berbagai jenis pemeriksaan kesehatan yang disesuaikan dengan kebutuhan individu, instansi, maupun profesi tertentu.\n\n⚓ **MCU Kelautan**\nMedical Check Up Kelautan merupakan pemeriksaan kesehatan khusus yang diperuntukkan bagi pelaut, awak kapal, nelayan, dan tenaga kerja sektor maritim. Unsur kelautan membutuhkan kondisi tubuh prima agar seseorang dinilai layak bekerja di lingkungan laut.\n\nMeliputi:\n• Pemeriksaan fisik menyeluruh\n• Pemeriksaan laboratorium\n• Pemeriksaan mata dan buta warna\n• Pemeriksaan pendengaran\n• Pemeriksaan jantung\n• Pemeriksaan paru\n• Pemeriksaan kesehatan lainnya sesuai ketentuan yang berlaku\n\n🛡️ **MCU TNI & POLRI**\nMCU TNI & POLRI merupakan layanan pemeriksaan kesehatan yang dirancang untuk memenuhi persyaratan kesehatan calon anggota maupun personel aktif TNI dan POLRI sesuai kebutuhan institusi.\n\nPemeriksaan dilakukan secara komprehensif untuk menilai kesiapan fisik dan kesehatan seseorang dalam menjalankan tugas yang membutuhkan kondisi tubuh prima.\n\nMeliputi:\n• Pemeriksaan fisik\n• Pemeriksaan laboratorium\n• Pemeriksaan jantung\n• Pemeriksaan radiologi\n• Pemeriksaan kesehatan umum\n• Pemeriksaan penunjang lainnya sesuai ketentuan instansi terkait\n\n🕋 **Vaksin Haji & Umroh**\nSelain layanan Medical Check Up, RS Yasmin juga menyediakan layanan vaksinasi bagi calon jamaah Haji dan Umroh sebagai bagian dari persiapan perjalanan ibadah ke Tanah Suci.\n\nVaksinasi bertujuan untuk meningkatkan perlindungan terhadap berbagai penyakit menular selama perjalanan dan pelaksanaan ibadah.\n\nLayanan meliputi:\n• Konsultasi kesehatan sebelum keberangkatan\n• Vaksinasi sesuai ketentuan yang berlaku\n• Edukasi kesehatan perjalanan\n• Pendampingan persiapan kesehatan jamaah\n\n### Didukung Fasilitas dan Tenaga Profesional\n\nSeluruh pemeriksaan dilakukan oleh tenaga medis profesional dengan dukungan fasilitas laboratorium, radiologi, dan pemeriksaan penunjang yang lengkap untuk memastikan hasil yang akurat dan dapat dipercaya.\n\n### Komitmen RS Yasmin\n\nRS Yasmin Banyuwangi berkomitmen memberikan layanan Medical Check Up yang cepat, nyaman, dan terpercaya sebagai bagian dari upaya promotif dan preventif untuk menjaga kesehatan masyarakat.\n\n**\"Deteksi Lebih Awal, Hidup Lebih Sehat\"**\n\nDengan Medical Check Up yang tepat dan teratur, berbagai risiko kesehatan dapat diketahui lebih dini sehingga Anda dapat menjalani aktivitas sehari-hari dengan lebih aman, sehat, dan produktif.",
+          "benefits": [
+            "Mengetahui kondisi kesehatan secara menyeluruh",
+            "Deteksi dini berbagai penyakit dan faktor risiko",
+            "Mendukung persyaratan pendidikan, pekerjaan, dan maritim/kelautan",
+            "Layanan profesional cepat dengan fasilitas penunjang terintegrasi"
+          ],
+          "features": [
+            "MCU Kelautan",
+            "MCU TNI & POLRI",
+            "Vaksin Haji & Umroh"
+          ],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-6",
+        "name": "Konsultasi Psikologis Remaja",
+        "category": "Wellness",
+        "description": "Tempat Aman untuk Bercerita, Berkonsultasi, dan Menemukan Solusi",
+        "image": "/assets/images/layan/rsyasminlayan_psikologiremaja_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Smile",
+          "shortDesc": "Tempat Aman untuk Bercerita, Berkonsultasi, dan Menemukan Solusi",
+          "longDesc": "Masa remaja merupakan periode penting dalam kehidupan yang penuh dengan perubahan fisik, emosional, sosial, dan akademik. Tidak jarang remaja menghadapi berbagai tantangan yang dapat menimbulkan perasaan bingung, cemas, minder, stres, hingga kehilangan kepercayaan diri.\n\nMelalui layanan Konsultasi Psikologis Remaja, RS Yasmin hadir untuk membantu para remaja memahami dan mengelola berbagai permasalahan yang sedang dihadapi melalui pendampingan profesional bersama psikolog.\n\n### Mengapa Perlu Berkonsultasi?\n\nBanyak remaja menganggap perasaan galau, sedih, atau stres adalah hal yang harus dipendam sendiri. Padahal, berbicara dengan tenaga profesional dapat membantu menemukan solusi yang lebih sehat dan tepat.\n\nLayanan ini dapat membantu remaja yang mengalami:\n😔 Sering merasa galau atau sedih berkepanjangan\n😟 Kurang percaya diri dan merasa minder\n😰 Kecemasan berlebihan\n📚 Tekanan belajar dan masalah akademik\n👥 Kesulitan bergaul atau berkomunikasi dengan teman\n🏠 Konflik dengan orang tua atau keluarga\n💔 Masalah pertemanan maupun percintaan\n📱 Dampak media sosial dan cyberbullying\n😴 Gangguan tidur akibat stres atau overthinking\n🎯 Kesulitan mengenali potensi dan tujuan diri\n\n### Apa yang Akan Didapatkan?\n\nMelalui sesi konsultasi, remaja dapat:\n✅ Menceritakan masalah dengan nyaman dan tanpa dihakimi\n✅ Mendapatkan pendampingan dari tenaga profesional\n✅ Belajar mengelola emosi dan stres\n✅ Meningkatkan rasa percaya diri\n✅ Mengembangkan keterampilan komunikasi dan hubungan sosial\n✅ Menemukan solusi yang sehat terhadap masalah yang dihadapi\n\n### Privasi Terjamin\n\nSeluruh konsultasi dilakukan dengan menjunjung tinggi kerahasiaan dan etika profesi psikologi.\n\n🔒 Privasi peserta terjamin 100%\n🔒 Informasi yang disampaikan tidak akan disebarluaskan tanpa persetujuan\n🔒 Remaja dapat berkonsultasi dengan lebih nyaman dan terbuka\n\n### Layanan Konsultasi Gratis\n\nRS Yasmin memberikan kesempatan bagi remaja untuk mendapatkan layanan konsultasi psikologis secara gratis melalui WhatsApp.\n\n📱 WhatsApp Konsultasi: 0877-5411-2020\nPsikolog Pendamping: Dra. Nining Naimah, M.Psi.\n\n### Pesan untuk Remaja\n\n\"Ketika merasa galau, bingung, atau memiliki masalah, jangan dipendam sendirian. Bercerita dan mencari bantuan bukan tanda kelemahan, melainkan langkah berani untuk menjaga kesehatan mental dan masa depan yang lebih baik.\"\n\nKarena setiap remaja berhak didengar, dipahami, dan mendapatkan dukungan yang tepat untuk tumbuh menjadi pribadi yang sehat, percaya diri, dan bahagia. 🌱💚",
+          "benefits": [
+            "Menceritakan masalah dengan nyaman dan tanpa dihakimi",
+            "Mendapatkan pendampingan gratis dari Dra. Nining Naimah, M.Psi.",
+            "Privasi dan kerahasiaan sesi konsultasi terjamin 100%",
+            "Belajar mengelola emosi, kecemasan, stres, as well as overthinking"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-14",
+        "name": "Sunday Clinic",
+        "category": "Layanan",
+        "description": "Layanan klinik di hari Minggu untuk kenyamanan pemeriksaan & konsultasi keluarga.",
+        "image": "/assets/images/layan/rsyasminlayan_sundayclinic_s.png?v=2",
+        "isActive": true,
+        "content": {
+          "iconName": "Calendar",
+          "shortDesc": "Layanan klinik di hari Minggu untuk kenyamanan pemeriksaan & konsultasi keluarga.",
+          "longDesc": "**Sunday Clinic RS Yasmin** hadir sebagai solusi bagi Anda yang memiliki kesibukan padat di hari kerja (Senin - Sabtu) namun tetap mengutamakan kesehatan diri dan keluarga. Kami memahami bahwa waktu libur di hari Minggu adalah waktu berharga, dan kini Anda dapat merencanakan kunjungan ke dokter tanpa harus mengorbankan waktu kerja atau sekolah.\n\nLayanan ini dirancang khusus untuk memberikan kenyamanan ekstra dengan atmosfer rumah sakit yang lebih tenang, pelayanan yang efisien, serta didampingi oleh tim dokter spesialis dan umum pilihan yang siap melayani dengan ramah dan profesional.\n\n### Layanan yang Tersedia\n\n🩺 **Konsultasi Dokter Umum & Spesialis**\n• Jadwal dokter spesialis pilihan (Anak, Kandungan, Penyakit Dalam, dll.) yang siaga di hari Minggu.\n• Hubungi CS kami untuk konfirmasi jadwal spesialis mingguan.\n\n🏠 **Pelayanan Ramah Keluarga**\n• Atmosfer klinik yang lebih tenang dan bebas antrean panjang.\n• Fasilitas kids corner dan area taman penyembuhan semi terbuka yang nyaman untuk anak-anak.\n\n🧪 **Layanan Penunjang Medis Aktif**\n• Laboratorium & Radiologi tetap operasional untuk pemeriksaan darah, rontgen, dan skrining lainnya.\n• Farmasi/Apotek siaga 24 jam untuk penebusan resep langsung.\n\n### Keunggulan Sunday Clinic RS Yasmin\n\n✅ **Fleksibel & Nyaman:** Mengunjungi dokter tanpa perlu izin kerja atau sekolah.\n✅ **Pelayanan Cepat:** Waktu antrean relatif lebih pendek pada hari Minggu.\n✅ **Atmosfer Lebih Santai:** Sangat ramah keluarga dan mengurangi tingkat stres pasien (terutama anak-anak).\n✅ **Kesiapan Penunjang Lengkap:** Laboratorium, Radiologi, dan Farmasi tetap aktif mendampingi Anda.\n\n### Komitmen Kami\n\nKesehatan Anda tidak mengenal hari libur. RS Yasmin Banyuwangi berkomitmen untuk selalu ada bagi Anda dan keluarga kapan pun dibutuhkan, termasuk di hari Minggu. Melalui Sunday Clinic, kami memberikan fleksibilitas pelayanan berkualitas tinggi agar Moms, Dad, dan buah hati tetap mendapatkan perawatan medis terbaik dengan nyaman dan penuh ketenangan.",
+          "benefits": [
+            "Konsultasi dokter spesialis dan umum di hari Minggu",
+            "Atmosfer klinik yang lebih tenang, santai, dan nyaman",
+            "Pelayanan laboratorium, radiologi, dan penunjang medis tetap aktif",
+            "Penanganan cepat, fleksibel, tanpa perlu mengganggu waktu sekolah atau kerja"
+          ],
+          "features": [
+            "Spesialis Anak & Kandungan",
+            "Laboratorium & Radiologi Aktif",
+            "Farmasi Siaga 24 Jam"
+          ],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-8",
+        "name": "Rehabilitasi Medik",
+        "category": "Spesialisasi",
+        "description": "Mengembalikan Kemandirian, Memulihkan Kualitas Hidup",
+        "image": "/assets/images/layan/rsyasminlayan_rehabilitas_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "Accessibility",
+          "shortDesc": "Mengembalikan Kemandirian, Memulihkan Kualitas Hidup",
+          "longDesc": "**Rehabilitasi Medik RS Yasmin** merupakan layanan pemulihan terpadu yang membantu pasien mengembalikan fungsi gerak, kemampuan aktivitas sehari-hari, dan kualitas hidup setelah mengalami gangguan akibat penyakit, cedera, operasi, maupun kondisi neurologis tertentu.\n\nDengan menggabungkan teknologi rehabilitasi modern, terapi fisik berbasis bukti ilmiah, serta lingkungan pemulihan yang nyaman dan asri, kami menghadirkan proses rehabilitasi yang lebih efektif, menyenangkan, dan berpusat pada kebutuhan pasien.\n\nBerbeda dengan ruang terapi konvensional yang tertutup, area rehabilitasi RS Yasmin dirancang dengan konsep **Healing Rehabilitation Environment**, memadukan fasilitas terapi modern dengan suasana taman hijau terbuka yang mendukung proses pemulihan fisik maupun psikologis pasien.\n\n**🌿 Terapi di Lingkungan Healing Garden**\nBerbagai penelitian menunjukkan bahwa paparan lingkungan hijau dan udara segar dapat membantu mengurangi stres, meningkatkan motivasi pasien, serta merangsang produksi hormon endorfin yang berperan dalam meningkatkan rasa nyaman selama proses rehabilitasi.\n\nOleh karena itu, RS Yasmin menghadirkan area terapi yang terintegrasi dengan **Healing Garden**, memungkinkan pasien menjalani latihan gerak dalam suasana yang lebih alami, rileks, dan menyenangkan.\n\n**🏃‍♂️ Layanan Rehabilitasi yang Kami Tangani**\n\n**🧠 Rehabilitasi Pasca Stroke**\nProgram rehabilitasi komprehensif untuk membantu pasien pasca stroke mendapatkan kembali kemampuan gerak, keseimbangan, koordinasi, serta aktivitas sehari-hari secara bertahap.\n\nProgram meliputi:\n* Latihan berjalan\n* Latihan keseimbangan\n* Latihan koordinasi tubuh\n* Latihan kekuatan otot\n* Terapi aktivitas fungsional\n* Edukasi keluarga dan pendamping\n\nPendekatan dilakukan secara humanis dan disesuaikan dengan kondisi masing-masing pasien.\n\n**🦴 Rehabilitasi Cedera Tulang dan Sendi**\nMembantu pemulihan pasien setelah:\n* Patah tulang\n* Operasi ortopedi\n* Cedera olahraga\n* Nyeri lutut\n* Nyeri bahu\n* Gangguan sendi dan otot\n\nTujuan terapi adalah mengembalikan mobilitas, kekuatan otot, dan fungsi tubuh secara optimal.\n\n**💪 Rehabilitasi Gangguan Otot dan Saraf**\nUntuk pasien yang mengalami:\n* Saraf terjepit\n* Bell's Palsy\n* Cedera saraf perifer\n* Nyeri punggung kronis\n* Gangguan keseimbangan\n* Kelumpuhan sebagian\n\nProgram terapi disusun secara individual sesuai kebutuhan pasien.\n\n**👶 Terapi Okupasi dan Tumbuh Kembang Anak**\nRS Yasmin juga menyediakan layanan terapi okupasi bagi anak dengan berbagai gangguan perkembangan, termasuk:\n* Keterlambatan bicara (*speech delay*)\n* Gangguan motorik halus dan kasar\n* Kesulitan konsentrasi\n* Gangguan sensorik\n* Keterlambatan perkembangan\n\nTerapi dilakukan melalui pendekatan yang menyenangkan dan sesuai usia anak untuk mendukung perkembangan kemampuan sehari-hari secara optimal.\n\n**🌱 Teknologi dan Fasilitas Modern**\nTerapi Ultrasound\nMenggunakan gelombang suara frekuensi tinggi untuk membantu:\n* Mengurangi nyeri\n* Mengurangi peradangan\n* Mempercepat penyembuhan jaringan\n* Meningkatkan fleksibilitas otot dan sendi\n\nTerapi Electrical Stimulation\nTeknologi stimulasi listrik terapeutik yang digunakan untuk:\n* Merangsang kontraksi otot\n* Mengurangi nyeri\n* Meningkatkan fungsi saraf\n* Membantu pemulihan pasca stroke\n* Mempercepat rehabilitasi otot yang melemah\n\n**Area Latihan Gerak Terapeutik Terbuka**\nFasilitas latihan gerak yang terintegrasi dengan area hijau terbuka sehingga pasien dapat menjalani proses pemulihan dengan lebih nyaman dan termotivasi.\n\n**🌟 Keunggulan Rehabilitasi Medik RS Yasmin**\n\n✅ Dokter Spesialis Kedokteran Fisik dan Rehabilitasi yang berpengalaman\n✅ Fisioterapis profesional dan terlatih\n✅ Alat terapi ultrasound dan electrical stimulation modern\n✅ Healing Garden untuk terapi gerak alami\n✅ Program rehabilitasi pasca stroke yang komprehensif\n✅ Terapi okupasi dan speech delay untuk anak\n✅ Program terapi yang disesuaikan dengan kondisi masing-masing pasien\n✅ Pendekatan humanis yang berfokus pada kualitas hidup pasien\n\n**🎯 Tujuan Kami**\nRehabilitasi bukan hanya tentang menyembuhkan penyakit, tetapi membantu pasien kembali menjalani hidup secara mandiri, aktif, dan produktif.\n\nMelalui kombinasi teknologi modern, tenaga profesional, dan lingkungan penyembuhan yang nyaman, RS Yasmin berkomitmen mendampingi setiap pasien dalam perjalanan menuju pemulihan yang optimal.\n\n**🌿 \"Setiap Gerakan yang Kembali Pulih Adalah Langkah Menuju Kualitas Hidup yang Lebih Baik.\" 💚🏥🏃‍♂️**\n\n**Rehabilitasi Medik RS Yasmin Banyuwangi**\n**Mengembalikan Fungsi, Meningkatkan Kemandirian, dan Menghadirkan Harapan Baru.**",
+          "benefits": [
+            "Alat terapi ultrasound & elektrikal stimulasi termutakhir",
+            "Latihan gerak terapeutik di taman terbuka hijau",
+            "Terapi okupasi untuk anak terlambat bicara (speech delay)",
+            "Program rehabilitasi pasca stroke intensif yang humanis"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-9",
+        "name": "Rawat Inap Bertema Resort",
+        "category": "Fasilitas",
+        "description": "Menghadirkan Kenyamanan Layaknya Beristirahat di Resort untuk Mendukung Kesembuhan Pasien",
+        "image": "/assets/images/layan/rsyasminlayan_rawat_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "BedDouble",
+          "shortDesc": "Menghadirkan Kenyamanan Layaknya Beristirahat di Resort untuk Mendukung Kesembuhan Pasien",
+          "longDesc": "Rawat Inap Bertema Resort RS Yasmin dirancang untuk memberikan pengalaman perawatan yang nyaman, tenang, dan menyenangkan bagi pasien maupun keluarga. Dengan konsep lingkungan yang asri, pelayanan yang ramah, serta fasilitas yang lengkap, kami berupaya menciptakan suasana yang mendukung proses penyembuhan secara optimal.\n\nKami percaya bahwa kesembuhan tidak hanya ditentukan oleh tindakan medis, tetapi juga oleh kenyamanan, ketenangan pikiran, kualitas istirahat, dan dukungan lingkungan selama masa perawatan.\n\n### Keunggulan Layanan Rawat Inap RS Yasmin\n\n**🌿 Konsep Resort yang Nyaman dan Menenangkan**\nLingkungan rumah sakit dirancang dengan nuansa yang nyaman dan asri sehingga pasien dapat menjalani masa perawatan dengan lebih rileks dan minim stres.\n\n**⚡ Garansi Kecepatan Pelayanan**\nRS Yasmin berkomitmen memberikan pelayanan yang cepat, tepat, dan responsif untuk memenuhi kebutuhan pasien selama menjalani perawatan.\n\n**🩺 Pelayanan Profesional 24 Jam**\nDidukung oleh dokter, perawat, dan tenaga kesehatan yang siap memberikan pelayanan secara profesional selama 24 jam.\n\n**💨 Oksigen Sentral**\nSeluruh ruang perawatan telah dilengkapi sistem oksigen sentral untuk menunjang kebutuhan medis pasien secara cepat dan aman.\n\n**🔔 Bel Panggil Perawat**\nSetiap kamar dilengkapi bel panggil yang memudahkan pasien menghubungi petugas kapan pun diperlukan.\n\n**✨ Program Seka dan Keramas Pasien**\nLayanan pendamping untuk membantu menjaga kebersihan dan kenyamanan pasien selama menjalani perawatan.\n\n**🚗 Voucher Parkir**\nSebagai bentuk kenyamanan bagi keluarga pasien, tersedia fasilitas voucher parkir sesuai ketentuan yang berlaku.\n\n**🦠 Sterilisasi dan Kebersihan Ruangan**\nArea perawatan didukung dengan sistem kebersihan dan penggunaan teknologi ultraviolet pada area tertentu untuk membantu menjaga kualitas lingkungan rumah sakit.\n\n### Program \"3 Jam Bermakna\"\n#### Istirahat Berkualitas untuk Mempercepat Penyembuhan\n\nSebagai bagian dari komitmen meningkatkan kualitas perawatan, RS Yasmin menerapkan program \"3 Jam Bermakna\".\n\n**🕐 Pukul 13.00 – 16.00 WIB**\n\nPada waktu tersebut pasien tidak diperkenankan menerima kunjungan dari keluarga maupun kerabat.\n\nTujuan program ini adalah:\n✅ Memberikan waktu istirahat yang cukup bagi pasien\n✅ Mengurangi kelelahan akibat banyaknya pengunjung\n✅ Mendukung proses pemulihan dan penyembuhan\n✅ Memberikan kesempatan tenaga medis melakukan observasi dan tindakan dengan lebih optimal\n\n### Pilihan Kelas Perawatan\n\nRS Yasmin menyediakan berbagai pilihan kamar rawat inap yang dapat disesuaikan dengan kebutuhan dan kenyamanan pasien.\n\n⭐ **VVIP A**\nKelas perawatan dengan fasilitas paling lengkap dan nyaman.\n**Fasilitas:**\n• 1 Tempat Tidur Pasien\n• TV\n• AC\n• Kulkas\n• Fan\n• Overhead Table\n• Fall Bed\n• Lemari Pakaian\n• Kursi dan Meja Tamu\n• Kamar Mandi Dalam\n\nCocok untuk pasien yang menginginkan privasi dan kenyamanan maksimal selama masa perawatan.\n\n⭐ **VVIP B**\n**Fasilitas:**\n• 1 Tempat Tidur Pasien\n• TV\n• AC\n• Fan\n• Fall Bed\n• Lemari Pakaian\n• Kursi dan Meja Tamu\n• Kamar Mandi Dalam\n\nMemberikan kenyamanan premium dengan suasana yang lebih eksklusif.\n\n⭐ **VIP A Dewasa**\n**Fasilitas:**\n• 1 Tempat Tidur Pasien\n• TV\n• AC\n• Fan\n• Lemari Pakaian\n• Kursi Tamu\n• Kamar Mandi Dalam\n\nDirancang untuk pasien dewasa yang menginginkan kenyamanan dan privasi lebih selama perawatan.\n\n⭐ **VIP A Anak**\n**Fasilitas:**\n• 1 Tempat Tidur Pasien\n• TV\n• AC\n• Fan\n• Lemari Pakaian\n• Kursi Tamu\n• Kamar Mandi Dalam\n\nMemberikan kenyamanan bagi pasien anak beserta pendamping selama menjalani perawatan.\n\n⭐ **VIP B**\n**Fasilitas:**\n• 1 Tempat Tidur Pasien\n• TV\n• AC\n• Fan\n• Lemari Pakaian\n• Kursi Tamu\n• Kamar Mandi Dalam\n\nPilihan ruang perawatan yang nyaman dengan fasilitas lengkap.\n\n⭐ **Kelas I**\n**Fasilitas:**\n• 2 Tempat Tidur Pasien\n• TV\n• AC\n• Fan\n• Lemari Pakaian\n• Kursi Penunggu\n• Kamar Mandi Dalam\n\nMemberikan keseimbangan antara kenyamanan dan efisiensi biaya perawatan.\n\n⭐ **Kelas II**\n**Fasilitas:**\n• 3 Tempat Tidur Pasien\n• TV\n• Fan\n• Lemari Pakaian\n• Kursi Penunggu\n• Kamar Mandi Dalam\n\nPilihan ruang perawatan bersama dengan fasilitas yang tetap nyaman.\n\n⭐ **Kelas III**\n**Fasilitas:**\n• 4 Tempat Tidur Pasien\n• Fan\n• Lemari Pakaian\n• Kursi Penunggu\n• Kamar Mandi Dalam\n\nPilihan perawatan yang terjangkau dengan tetap mengutamakan kenyamanan dan pelayanan medis berkualitas.\n\n🚑 **Kamar Intensive Care Unit (ICU)**\nRuang perawatan intensif yang diperuntukkan bagi pasien dengan kondisi kritis yang memerlukan pemantauan ketat selama 24 jam.\n\n**Fasilitas:**\n• 4 Tempat Tidur Pasien\n• ECG Monitor\n• ECG\n• Syringe Pump\n• Suction\n• AC\n• Meja Makan\n• Lemari Pasien\n• Kamar Mandi Dalam\n\nSeluruh pasien ICU dipantau secara intensif oleh tim dokter dan perawat yang berpengalaman dalam perawatan kritis.\n\n### Komitmen RS Yasmin\n\nDengan konsep Rawat Inap Bertema Resort, RS Yasmin menghadirkan perpaduan antara pelayanan medis profesional, fasilitas modern, dan lingkungan yang nyaman untuk mendukung proses penyembuhan pasien secara optimal.\n\n**\"Lebih dari Sekadar Perawatan, Kami Menghadirkan Kenyamanan untuk Mempercepat Kesembuhan.\" 🌿🏥💚**",
+          "benefits": [
+            "Konsep Resort yang Nyaman dan Menenangkan",
+            "Garansi Kecepatan Pelayanan Terjamin",
+            "Program Khusus \"3 Jam Bermakna\" untuk Pasien",
+            "Pilihan Kamar Lengkap (VVIP, VIP, Kelas I-III, ICU)"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-10",
+        "name": "IGD & Ambulans 24 Jam",
+        "category": "Darurat",
+        "description": "Siaga 24 Jam untuk Menangani Kondisi Darurat dengan Cepat, Tepat, dan Profesional",
+        "image": "/assets/images/layan/rsyasminlayan_igdambulance_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "ShieldAlert",
+          "shortDesc": "Siaga 24 Jam untuk Menangani Kondisi Darurat dengan Cepat, Tepat, dan Profesional",
+          "longDesc": "Instalasi Gawat Darurat (IGD) RS Yasmin Banyuwangi merupakan layanan kegawatdaruratan yang beroperasi selama 24 jam penuh untuk memberikan penanganan medis segera kepada pasien dengan kondisi darurat maupun mengancam jiwa.\n\nDidukung oleh dokter dan perawat yang telah mendapatkan pelatihan khusus serta memiliki sertifikasi kegawatdaruratan sesuai standar Kementerian Kesehatan Republik Indonesia, IGD RS Yasmin siap memberikan pelayanan cepat dan tepat dalam setiap kondisi darurat.\n\n### Tim Medis Bersertifikasi dan Berpengalaman\n\nTenaga medis IGD RS Yasmin telah mengikuti berbagai pelatihan kegawatdaruratan yang diakui secara nasional maupun internasional, antara lain:\n\n🚑 **PPGD (Penanggulangan Penderita Gawat Darurat)**\nPelatihan dasar penanganan pasien gawat darurat yang membekali tenaga kesehatan dengan kemampuan melakukan tindakan penyelamatan secara cepat dan tepat.\n\n🩺 **ATLS (Advanced Trauma Life Support)**\nStandar internasional dalam penanganan pasien trauma akibat kecelakaan lalu lintas, cedera berat, jatuh, benturan keras, dan berbagai kasus trauma lainnya.\n\n❤️ **ACLS (Advanced Cardiac Life Support)**\nPelatihan lanjutan untuk penanganan kegawatdaruratan jantung dan gangguan sirkulasi, termasuk henti jantung, serangan jantung, gangguan irama jantung, dan kondisi kritis lainnya.\n\n💓 **BCLS (Basic Cardiac Life Support)**\nPelatihan bantuan hidup dasar yang mencakup teknik resusitasi jantung paru (RJP/CPR), penggunaan AED, dan tindakan penyelamatan awal pada pasien yang mengalami henti napas atau henti jantung.\n\n📚 **Pelatihan Kegawatdaruratan Lainnya**\nTim medis juga secara berkala mengikuti berbagai pelatihan dan pembaruan kompetensi untuk memastikan pelayanan yang diberikan selalu sesuai dengan perkembangan ilmu kedokteran dan standar keselamatan pasien.\n\n### Layanan Kegawatdaruratan yang Ditangani\nIGD RS Yasmin melayani berbagai kondisi darurat, antara lain:\n\n🚨 Kecelakaan lalu lintas\n🚨 Cedera dan trauma\n🚨 Serangan jantung\n🚨 Stroke\n🚨 Sesak napas akut\n🚨 Kejang\n🚨 Keracunan\n🚨 Perdarahan\n🚨 Demam tinggi pada anak\n🚨 Kegawatdaruratan kebidanan dan kandungan\n🚨 Kegawatdaruratan bedah\n🚨 Kondisi medis darurat lainnya\n\n### Fasilitas IGD RS Yasmin\n\nUntuk mendukung pelayanan yang cepat dan optimal, IGD RS Yasmin dilengkapi dengan berbagai fasilitas modern dan lengkap.\n\n🚑 **Ambulans 24 Jam**\nLayanan ambulans siaga selama 24 jam untuk evakuasi, penjemputan pasien, maupun rujukan antar fasilitas kesehatan.\n\n🏥 **Ruang IGD yang Luas dan Nyaman**\nArea pelayanan dirancang untuk memberikan kenyamanan bagi pasien dan keluarga, dilengkapi dengan ruang tunggu yang memadai.\n\n🛏️ **9 Tempat Tidur Observasi dan Tindakan**\nTersedia sembilan tempat tidur untuk observasi, stabilisasi, dan penanganan pasien sebelum dirawat lebih lanjut atau dipulangkan.\n\n⚕️ **Pelayanan Bedah dan Non-Bedah**\nIGD mampu menangani berbagai kasus kegawatdaruratan baik medis maupun bedah dengan dukungan dokter dari berbagai disiplin ilmu.\n\n### Fasilitas Penunjang Medik 24 Jam\nUntuk mempercepat proses diagnosis dan penanganan pasien, IGD didukung oleh layanan penunjang yang beroperasi selama 24 jam.\n\n🔬 **Laboratorium 24 Jam**\nPemeriksaan laboratorium darurat untuk membantu dokter menentukan diagnosis dan tindakan medis secara cepat.\n\n🩻 **Radiologi 24 Jam**\nPemeriksaan penunjang seperti foto rontgen dan layanan radiodiagnostik lainnya untuk mendukung penanganan pasien.\n\n💊 **Unit Farmasi 24 Jam**\nKetersediaan obat-obatan dan perbekalan medis yang dibutuhkan dalam kondisi darurat kapan saja.\n\n### Komitmen Kami\nDalam kondisi darurat, setiap detik sangat berharga. Oleh karena itu, IGD RS Yasmin Banyuwangi berkomitmen memberikan pelayanan yang Cepat, Tepat, Aman, dan Profesional dengan dukungan tenaga medis kompeten, fasilitas lengkap, dan sistem pelayanan yang terintegrasi.\n\n🚨 **\"Siaga 24 Jam untuk Memberikan Pertolongan Terbaik Saat Anda Membutuhkannya.\"** 🚑🏥💚\n\n**IGD RS Yasmin Banyuwangi**\nPelayanan Gawat Darurat Profesional dengan Respon Cepat dan Fasilitas Lengkap 24 Jam.",
+          "benefits": [
+            "Siaga 24 Jam penuh dengan respon darurat yang taktis",
+            "Tim Medis Bersertifikasi Unggul (ATLS, ACLS, PPGD)",
+            "9 Tempat Tidur Observasi dan ruang tindakan siap pakai",
+            "Ambulans 24 Jam siaga jemput dan evakuasi",
+            "Fasilitas penunjang Laboratorium & Radiologi siaga 24 Jam",
+            "Apotek / Farmasi darurat siaga 24 Jam penuh"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-11",
+        "name": "Jaminan BPJS Kesehatan",
+        "category": "Kemitraan",
+        "description": "Pelayanan Berkualitas, Mudah Diakses, dan Setara untuk Seluruh Peserta BPJS Kesehatan",
+        "image": "/assets/images/layan/rsyasminlayan_bpjs_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "CheckCircle",
+          "shortDesc": "Pelayanan Berkualitas, Mudah Diakses, dan Setara untuk Seluruh Peserta BPJS Kesehatan",
+          "longDesc": "Sebagai mitra resmi **BPJS Kesehatan**, RS Yasmin Banyuwangi berkomitmen memberikan pelayanan kesehatan yang berkualitas, profesional, dan berorientasi pada keselamatan pasien bagi seluruh peserta **Jaminan Kesehatan Nasional (JKN)**.\n\nKami percaya bahwa setiap pasien berhak mendapatkan pelayanan terbaik tanpa membedakan jenis pembiayaan. Oleh karena itu, seluruh peserta BPJS Kesehatan akan memperoleh pelayanan yang setara, terhormat, dan sesuai dengan standar mutu rumah sakit, mulai dari proses pendaftaran hingga pelayanan medis lanjutan.\n\nDengan dukungan sistem digital, tenaga administrasi yang berpengalaman, serta layanan pendampingan khusus BPJS, RS Yasmin berupaya menghadirkan pengalaman berobat yang lebih mudah, cepat, dan nyaman.\n\n**🏥 Pelayanan BPJS yang Terintegrasi**\nRS Yasmin melayani peserta BPJS Kesehatan untuk berbagai layanan kesehatan sesuai ketentuan yang berlaku, meliputi:\n\n**👨Pelayanan Rawat Jalan**\nPelayanan konsultasi dokter spesialis dan subspesialis berdasarkan rujukan yang sesuai dengan sistem BPJS Kesehatan.\n\n**🛏️ Pelayanan Rawat Inap**\nPerawatan pasien sesuai indikasi medis dan hak kelas perawatan yang ditentukan dalam kepesertaan BPJS Kesehatan.\n\n**🚑 Pelayanan Gawat Darurat**\nPasien dalam kondisi kegawatdaruratan dapat langsung mendapatkan penanganan medis tanpa harus menunggu proses administrasi terlebih dahulu sesuai ketentuan BPJS Kesehatan.\n\n**🔬 Pemeriksaan Penunjang Medis**\nMeliputi laboratorium, radiologi, farmasi, dan berbagai layanan penunjang lainnya yang dibutuhkan dalam proses diagnosis dan pengobatan.\n\n**⚡ Loket Pendaftaran BPJS Khusus**\nUntuk meningkatkan kenyamanan dan mempercepat proses administrasi, RS Yasmin menyediakan **loket pendaftaran BPJS yang terpisah** dari jalur pelayanan umum.\n\nKeuntungan yang diperoleh:\n✅ Proses registrasi lebih cepat\n✅ Verifikasi data lebih mudah\n✅ Mengurangi antrean pelayanan\n✅ Pendampingan administrasi yang lebih optimal\n\n🌐 Sistem Rujukan Elektronik Terintegrasi\nRS Yasmin telah mendukung sistem **Rujukan Elektronik BPJS Kesehatan** yang terhubung dengan berbagai fasilitas kesehatan tingkat pertama (FKTP) di Banyuwangi.\n\nLayanan ini memudahkan proses:\n* Rujukan dari puskesmas\n* Rujukan dari klinik mitra\n* Verifikasi data pasien\n* Monitoring status rujukan\n* Koordinasi pelayanan antar fasilitas kesehatan\n\nDengan sistem digital yang terintegrasi, proses administrasi menjadi lebih transparan, efisien, dan minim kendala.\n\n💊 Ketersediaan Obat FORNAS yang Lengkap\nRS Yasmin berkomitmen menyediakan obat-obatan yang termasuk dalam **Formularium Nasional (FORNAS)** sesuai ketentuan BPJS Kesehatan.\n\nKeunggulan layanan farmasi BPJS di RS Yasmin:\n✅ Ketersediaan obat sesuai standar nasional\n✅ Pengelolaan stok yang terintegrasi\n✅ Pelayanan farmasi profesional\n✅ Edukasi penggunaan obat kepada pasien\n\nHal ini membantu memastikan pasien memperoleh terapi yang tepat dan berkesinambungan selama menjalani pengobatan.\n\n**🤝 BPJS Center dan Pendampingan Administrasi**\nMemahami bahwa proses administrasi dan klaim terkadang dapat menimbulkan pertanyaan bagi pasien maupun keluarga, RS Yasmin menyediakan **BPJS Center** yang siap memberikan bantuan dan informasi.\n\nTim pendamping kami dapat membantu:\n* Informasi hak dan kewajiban peserta Jaminan BPJS Kesehatan\n* Verifikasi kepesertaan\n* Konsultasi administrasi rujukan\n* Pendampingan kendala pelayanan\n* Informasi prosedur rawat inap\n* Penjelasan alur pelayanan BPJS\n\nDengan adanya pendampingan ini, pasien dapat lebih fokus pada proses penyembuhan tanpa harus khawatir terhadap proses administrasi.\n\n**🌟 Mengapa Memilih BPJS di RS Yasmin?**\n✅ Mitra resmi BPJS Kesehatan\n✅ Pelayanan setara tanpa diskriminasi\n✅ Loket BPJS khusus yang lebih cepat\n✅ Sistem rujukan elektronik terintegrasi\n✅ Ketersediaan obat FORNAS yang lengkap\n✅ BPJS Center siap membantu\n✅ Dokter spesialis dan fasilitas penunjang lengkap\n✅ Pelayanan yang profesional, transparan, dan ramah pasien\n\n\n**💚 Komitmen RS Yasmin**\nRS Yasmin Banyuwangi berkomitmen menjadi rumah sakit yang mudah diakses oleh seluruh lapisan masyarakat. Melalui kerja sama dengan BPJS Kesehatan, kami terus menghadirkan pelayanan yang berkualitas, transparan, dan berorientasi pada kebutuhan pasien.\n\n**\"Kesehatan Berkualitas untuk Semua, dengan Pelayanan yang Mudah, Cepat, dan Bermartabat.\"**\n\n**BPJS Kesehatan di RS Yasmin Banyuwangi**\n**Melayani dengan Hati, Mendampingi dengan Kepedulian, dan Mengutamakan Kesembuhan Pasien.** 🏥💚🤝",
+          "benefits": [
+            "Loket pendaftaran BPJS terpisah guna mempercepat kepengurusan",
+            "Layanan rujukan elektronik lintas puskesmas dan klinik mitra se-Banyuwangi",
+            "Ketersediaan obat formularium nasional (FORNAS) yang lengkap",
+            "Staf pendamping BPJS Center siap membantu kendala klaim di lapangan"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      },
+      {
+        "id": "hc-12",
+        "name": "Asuransi & Kemitraan Swasta",
+        "category": "Kemitraan",
+        "description": "Kemudahan Berobat dengan Jaringan Asuransi Terpercaya, Tanpa Proses yang Rumit",
+        "image": "/assets/images/layan/rsyasminlayan_asuransi_s.png",
+        "isActive": true,
+        "content": {
+          "iconName": "CreditCard",
+          "shortDesc": "Kemudahan Berobat dengan Jaringan Asuransi Terpercaya, Tanpa Proses yang Rumit",
+          "longDesc": "RS Yasmin Banyuwangi menjalin kerja sama dengan berbagai perusahaan asuransi kesehatan swasta, administrator klaim (Third Party Administrator/TPA), perusahaan korporasi, lembaga pemerintah, BUMN, dan institusi penjamin kesehatan untuk memberikan kemudahan akses pelayanan kesehatan bagi peserta asuransi dan penjamin.\n\nMelalui sistem pelayanan yang terintegrasi, pasien dapat menikmati proses administrasi yang lebih cepat, praktis, dan nyaman sehingga dapat lebih fokus pada proses pengobatan dan pemulihan tanpa terbebani urusan administratif yang kompleks.\n\nKami memahami bahwa ketika seseorang membutuhkan layanan kesehatan, hal terpenting adalah mendapatkan penanganan medis yang cepat dan berkualitas. Oleh karena itu, RS Yasmin terus mengembangkan kerja sama dengan berbagai mitra asuransi, penjamin, dan korporasi untuk menghadirkan pengalaman berobat yang lebih mudah dan efisien.\n\n**💳 Layanan Cashless yang Praktis dan Nyaman**\nBagi peserta asuransi yang telah bekerja sama dengan RS Yasmin, tersedia fasilitas *Cashless (Non Tunai)* yang memungkinkan pasien memperoleh pelayanan tanpa harus melakukan pembayaran tunai di awal sesuai dengan manfaat dan ketentuan polis yang dimiliki.\n\nSistem ini memberikan berbagai kemudahan, antara lain:\n✅ Proses registrasi lebih cepat\n✅ Tidak perlu menyiapkan dana deposit dalam jumlah besar*\n✅ Verifikasi kepesertaan dilakukan secara langsung\n✅ Administrasi lebih sederhana\n✅ Fokus pada proses penyembuhan tanpa khawatir urusan pembayaran\n\nSesuai ketentuan masing-masing perusahaan asuransi dan jenis layanan yang digunakan.\n\n**🤝 Jaringan Mitra Asuransi yang Luas**\nRS Yasmin bekerja sama dengan berbagai perusahaan asuransi kesehatan, administrator klaim, institusi pemerintah, BUMN, dan perusahaan terpercaya, antara lain:\n\n**Penjamin Pemerintah & BUMN**\n* BPJS Kesehatan\n* BPJS Ketenagakerjaan\n* Jasa Raharja\n* PT Angkasa Pura II (AP II)\n\n**Asuransi Kesehatan & Jiwa**\n* Prudential\n* Allianz\n* FWD Insurance\n* Sun Life\n* Manulife\n* CAR Life Insurance\n* Bumi Putera\n* Astra Aviva (AA)\n\n**Administrator Klaim (TPA)**\n* AdMedika\n* Owlexa Healthcare\n* Nayaka Era Husada\n\n**Mitra Korporasi & Perbankan**\n* Bank Rakyat Indonesia (BRI)\n* Bank Jatim\n\ndan berbagai mitra perusahaan, instansi pemerintah, BUMN, serta korporasi lainnya yang terus berkembang dari waktu ke waktu.\nKerja sama ini terus berkembang untuk memberikan akses layanan kesehatan yang lebih luas bagi masyarakat, dunia usaha, dan institusi pemerintah.\n\n**⚡ Verifikasi dan Persetujuan Medis yang Cepat**\n\nTim administrasi dan penjaminan RS Yasmin berupaya mempercepat proses verifikasi manfaat asuransi sehingga pasien tidak perlu menunggu terlalu lama untuk mendapatkan pelayanan.\n\nKeuntungan yang diperoleh:\n✅ Koordinasi langsung dengan perusahaan asuransi dan penjamin\n✅ Proses verifikasi manfaat yang efisien\n✅ Monitoring status persetujuan secara cepat\n✅ Dukungan administrasi yang responsif\n\nDengan sistem yang terintegrasi, proses persetujuan medis dapat dilakukan lebih cepat sehingga pelayanan kesehatan dapat segera diberikan.\n\n**📄 Rekam Medis Digital Terintegrasi**\nRS Yasmin telah menerapkan sistem rekam medis digital yang membantu mempercepat proses pelayanan dan administrasi asuransi.\n\nManfaatnya meliputi:\n* Akses data medis yang lebih cepat\n* Pengiriman dokumen pendukung yang lebih efisien\n* Mengurangi proses administrasi manual\n* Mendukung percepatan proses klaim\n\nDalam kondisi tertentu, dokumen pendukung medis dapat diproses dan disiapkan dalam waktu yang lebih singkat dibandingkan sistem konvensional.\n\n**👨💼 Pendampingan Klaim oleh Tim Khusus**\nBagi pasien yang memerlukan bantuan dalam proses administrasi asuransi, RS Yasmin menyediakan staf pendamping yang siap membantu.\n\nLayanan pendampingan meliputi:\n* Verifikasi kepesertaan asuransi\n* Informasi manfaat polis\n* Bantuan administrasi klaim\n* Pendampingan pengurusan surat medis\n* Koordinasi dengan pihak penjamin\n* Informasi persyaratan dokumen klaim\n\nTujuannya adalah membantu pasien dan keluarga memahami proses administrasi dengan lebih mudah dan nyaman.\n\n**🌟 Keunggulan Layanan Asuransi di RS Yasmin**\n✅ Didukung sistem Cashless dan Swipe Card\n✅ Mitra berbagai perusahaan asuransi, penjamin, dan korporasi terpercaya\n✅ Verifikasi administrasi yang cepat dan efisien\n✅ Rekam medis digital terintegrasi\n✅ Pendampingan klaim oleh staf khusus\n✅ Ruang tunggu administrasi yang nyaman\n✅ Pelayanan medis profesional dan berkualitas\n✅ Fokus pada kenyamanan dan kemudahan pasien\n\n\n**💚 Komitmen RS Yasmin**\nRS Yasmin Banyuwangi berkomitmen menghadirkan pelayanan kesehatan yang mudah diakses oleh seluruh lapisan masyarakat, termasuk peserta asuransi kesehatan swasta, korporasi, BUMN, dan lembaga pemerintah.\nMelalui jaringan kemitraan yang luas, sistem pelayanan yang terintegrasi, serta dukungan tim profesional, kami berupaya memastikan setiap pasien memperoleh pengalaman berobat yang nyaman, cepat, dan bebas dari kerumitan administrasi yang tidak perlu.\n\n**\"Lebih Mudah Berobat, Lebih Tenang Menjalani Perawatan.\"**\n\n*Asuransi & Kemitraan Swasta RS Yasmin Banyuwangi*\n*Mitra Kesehatan Terpercaya dengan Pelayanan Cepat, Transparan, dan Berorientasi pada Kenyamanan Pasien.* 🏥💚🤝💳",
+          "benefits": [
+            "Dukungan sistem asuransi Cashless / Swipe Card tanpa deposit berat",
+            "Bekerjasama dengan AdMedika, Prudential, Allianz, AIA, Sinarmas, dll",
+            "Layanan rekam medis digital cepat terintegrasi kurang dari 30 menit",
+            "Pendampingan klaim asuransi penanggung jiwa oleh staf berdedikasi"
+          ],
+          "features": [],
+          "targetAudience": ""
+        }
+      }
+    ],
+    "facilities": [
+      {
+        "id": "rawat-jalan",
+        "name": "Poliklinik Rawat Jalan Spesialis",
+        "category": "diagnostic",
+        "badge": "Layanan Terpadu",
+        "description": "Pelayanan konsultasi dan pemeriksaan rawat jalan dengan pilihan dokter spesialis yang lengkap serta suasana poliklinik yang asri, nyaman, dan sejuk.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_rawatjalan.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "30+ Bidang Spesialis & Subspesialis",
+            "Sistem Rekam Medis Elektronik Terintegrasi",
+            "Ruang Tunggu Hijau Semi-terbuka"
+          ],
+          "features": [
+            "Akses Pendaftaran Online Praktis Via WhatsApp",
+            "Farmasi Satelit Rawat Jalan Khusus",
+            "Pemeriksaan Diagnostik Langsung di Poliklinik",
+            "Bebas Antrean Berdesakan Sesuai Jam Janji Temu"
+          ]
+        }
+      },
+      {
+        "id": "rehabilitasi-medik",
+        "name": "Rehabilitasi Medik & Fisioterapi",
+        "category": "diagnostic",
+        "badge": "Pemulihan Gerak",
+        "description": "Pelayanan pemulihan dan terapi fisik untuk mengoptimalkan kemampuan fungsi motorik serta aktivitas pergerakan harian yang terkendala akibat stroke, cedera olahraga, cedera otot, maupun gangguan saraf.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_rehab.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Tim Fisioterapis Bersertifikasi Ahli KFR",
+            "Gym Medis & Latihan Motorik Lengkap",
+            "Stasis Terapi Elektro & Gelombang Ultrasonik"
+          ],
+          "features": [
+            "Terapi Infrared & Akupunktur Medik Terprogram",
+            "Fisioterapi Kasus Pediatrik (Anak) & Dewasa",
+            "Fasilitas Evaluasi Sendi & Otot Komprehensif",
+            "Latihan Stimulasi Saraf Pasca Stroke Terkontrol"
+          ]
+        }
+      },
+      {
+        "id": "skincare",
+        "name": "Yasmin Skincare & Aesthetic Center",
+        "category": "diagnostic",
+        "badge": "Estetika Profesional",
+        "description": "Pusat perawatan kulit wajah estetika dan terapi kecantikan medis terpercaya di Banyuwangi, di bawah pengawasan langsung tim dokter spesialis kulit dengan produk formulasi klinis aman.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_rskincare.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Konsultasi Spesialis Kulit & Kelamin",
+            "Terapi Laser Nd:YAG Premium",
+            "Skin Booster & Facial Treatment Custom"
+          ],
+          "features": [
+            "Perawatan Peremajaan Kulit (Anti-Aging Therapy)",
+            "Tindakan Eksisi Sederhana Kasus Kulit",
+            "Peeling Kimiawi & Mikrodermabrasi Medis",
+            "Formula Skincare Resep Dokter Sangat Aman & Teruji"
+          ]
+        }
+      },
+      {
+        "id": "laboratorium",
+        "name": "Laboratorium Klinik Modern 24 Jam",
+        "category": "diagnostic",
+        "badge": "Akurasi Tinggi",
+        "description": "Unit pengujian diagnostik cairan tubuh dengan keandalan akurasi tinggi, melayani pengujian darah, urine, imunologi, hingga penanda tumor secara berkesinambungan 24 jam penuh.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_laborat.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Alat Analyzer Otomatis Presisi Tinggi",
+            "Hasil Tes Cepat Kurang dari 45 Menit",
+            "Melayani Pemeriksaan Skrining Rujukan BPJS"
+          ],
+          "features": [
+            "Pemeriksaan Profil Lipid & Fungsi Hati Pasien",
+            "Pengukuran Gula Darah & HbA1c Akurat",
+            "Tersedia Layanan Swab PCR & Rapid Test 24 Jam",
+            "Pemeriksaan Urinalisis & Elektrolit Darah Lengkap"
+          ]
+        }
+      },
+      {
+        "id": "instalasi-farmasi-24-jam",
+        "name": "Instalasi Farmasi Lengkap 24 Jam",
+        "category": "diagnostic",
+        "badge": "Siaga 24 Jam",
+        "description": "Pelayanan penyiapan, penyediaan obat-obatan, dan layanan resep dokter berkualitas tinggi berlisensi resmi BPOM yang standby non-stop 24 jam untuk melayani seluruh pasien rawat inap, rawat jalan, serta obat bebas.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_farmasi.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Obat Lengkap & Terjamin Mutu",
+            "Konseling Edukasi Obat Oleh Apoteker",
+            "Standby 24 Jam Non-stop"
+          ],
+          "features": [
+            "Penyerahan Resep Cepat Sesuai SOP Pelayanan",
+            "Sistem Paging Resep Elektronik",
+            "Layanan Drive-Thru Pengambilan Obat",
+            "Sediaan Obat Generik & Paten Sangat Lengkap"
+          ]
+        }
+      },
+      {
+        "id": "instalasi-gawat-darurat-igd-24-jam",
+        "name": "Instalasi Gawat Darurat & Ambulans 24 Jam",
+        "category": "emergency",
+        "badge": "Gawat Darurat",
+        "description": "Pusat penanganan keadaan gawat darurat medis darurat, trauma, kecelakaan lalu lintas, cedera akut, patologi jantung, hingga kegawatan pediatrik secara responsif 24 jam.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_igd.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Triage Mandiri Responsif 3 Menit",
+            "Dokter Jaga Standby 24 Jam",
+            "Akses Langsung ke Farmasi & Radiologi"
+          ],
+          "features": [
+            "Alat Penunjang Resusitasi Lengkap",
+            "Stok Tabung Oksigen & Ventilator Portabel",
+            "Armada Ambulans Siaga Persis Depan IGD",
+            "Dokter Jaga Berlisensi ACLS/ATLS"
+          ]
+        }
+      },
+      {
+        "id": "rawat-inap",
+        "name": "Fasilitas Rawat Inap & Suite VIP/VVIP",
+        "category": "inpatient",
+        "badge": "Rawat Inap Nyaman",
+        "description": "Kamar perawatan tenang bergaya resort demi memulihkan kenyamanan serta ketenangan keluarga pasien dengan asuhan gizi seimbang serta perawat yang responsif.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_rawatinap.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Full AC & Air Purifier",
+            "Sofa Bed Keluarga Luas",
+            "Smart TV LED & Wi-Fi"
+          ],
+          "features": [
+            "Keamanan & Privasi Maksimal",
+            "Layanan Perawat Siaga 24 Jam Dedikatif",
+            "Smart TV 55 Inch dengan Layanan Premium",
+            "Parkir Khusus Bebas Biaya"
+          ]
+        }
+      },
+      {
+        "id": "icu",
+        "name": "Intensive Care Unit (ICU) & HCU",
+        "category": "emergency",
+        "badge": "Perawatan Kritis",
+        "description": "Layanan terapi intensif untuk pemantauan tanda-tanda vital pasien kritis yang membutuhkan intervensi medis terus-menerus oleh dokter spesialis anestesi.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_icu.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Bedside Monitor Real-time",
+            "Sistem Filter Udara Steril HEPA",
+            "Akses Dokter Spesialis Terpadu"
+          ],
+          "features": [
+            "Ventilator Mekanis Mutakhir",
+            "Pompa Infus & Syringe Pump Otomatis",
+            "Rasio Perawat terhadap Pasien 1:1 / 1:2",
+            "Sistem Alarm Darurat Tersinkronisasi"
+          ]
+        }
+      },
+      {
+        "id": "radiologi",
+        "name": "Instalasi Radiologi & CT-Scan",
+        "category": "diagnostic",
+        "badge": "Radiologi & CT-Scan",
+        "description": "Pusat diagnosis pencitraan struktur organ dalam menggunakan teknologi sinar-X dosis rendah, ultrasonografi 4 dimensi, serta pemindaian resolusi tinggi.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_radiologi.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Alat Rontgen Digital Rendah Radiasi",
+            "USG 4D Live Kebidanan & Organ Dalam",
+            "CT-Scan Multi-Slice Terkini"
+          ],
+          "features": [
+            "Pencitraan Resolusi Tinggi Sangat Tajam",
+            "Hasil Film Dikirim Langsung ke Smartphone",
+            "Layanan Radiologi Siaga Kasus IGD Darurat",
+            "Interpretasi Dokter Spesialis Radiologi"
+          ]
+        }
+      },
+      {
+        "id": "kamar-operasi",
+        "name": "Kamar Operasi Aliran Udara Steril HEPA",
+        "category": "emergency",
+        "badge": "Kamar Operasi",
+        "description": "Fasilitas ruang bedah steril yang memenuhi standar sirkulasi udara bersih dewan kesehatan dunia, dilengkapi filter aliran udara laminair serta mesin anestesi bersertifikat kalibrasi tinggi.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_kamaroprasi.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Teknologi Aliran Udara Steril HEPA Filter",
+            "Lampu Operasi LED Intensitas Tinggi Presisi",
+            "Tim Bedah Spesialis Siaga 24 Jam"
+          ],
+          "features": [
+            "Pencitraan Monitor Live Kamera Bedah",
+            "Peralatan Bedah Mikro & Laparoskopi Mutakhir",
+            "Sistem Kontrol Suhu & Kebisingan Optimal",
+            "Ruang Pemulihan (Recovery Room) Pasca-Anestesi"
+          ]
+        }
+      },
+      {
+        "id": "perinatologi-kamar-bersalin",
+        "name": "Perinatologi & Kamar Bersalin (VK Maternity)",
+        "category": "inpatient",
+        "badge": "Kamar Bersalin",
+        "description": "Akomodasi persalinan aman berpusat pada kegembiraan Ibu & Bayi, didampingi konselor laktasi, persalinan normal maupun tatalaksana komplikasi kebidanan.",
+        "image": "/assets/images/fasilitas/rsyasminfasilitas_kamarbersalin.png",
+        "isActive": true,
+        "content": {
+          "highlights": [
+            "Ranjang Melahirkan Ergonomis Nyaman",
+            "Ruang Inisiasi Menyusu Dini (IMD) Privat",
+            "Perawat & Bidan Ahli Siaga Standby"
+          ],
+          "features": [
+            "Sistem Pemantauan Detak Jantung Janin Kontinu",
+            "Peralatan Resusitasi Bayi Baru Lahir Terintegrasi",
+            "Pelayanan IMD Lancar Didampingi Konselor Laktasi",
+            "Suasana Ruangan Sejuk & Mengurangi Kecemasan Ibu"
+          ]
+        }
+      }
+    ],
+    "communityClubs": [
+      {
+        "id": "club-yasmin-kids",
+        "name": "Yasmin Kids Club",
+        "description": "Komunitas edukasi tumbuh kembang anak usia 3–12 tahun bersama tim dokter spesialis anak RS Yasmin.",
+        "isActive": true,
+        "content": {
+          "image": "/assets/images/komunitas/rsyasminclub_kids.jpg",
+          "benefits": [
+            "Edukasi kesehatan anak dan gizi seimbang bersama dokter spesialis",
+            "Pemeriksaan skrining tumbuh kembang berkala",
+            "Konseling parenting sehat dan ramah anak"
+          ]
+        }
+      },
+      {
+        "id": "club-yasmin-squad",
+        "name": "Yasmin Squad",
+        "description": "Komunitas gaya hidup aktif dan preventif untuk masyarakat umum dan pekerja produktif di Banyuwangi.",
+        "isActive": true,
+        "content": {
+          "image": "/assets/images/komunitas/rsyasminclub_squads.jpg",
+          "benefits": [
+            "Edukasi kebugaran, nutrisi, dan pencegahan penyakit metabolik",
+            "Akses informasi layanan Medical Check Up khusus member",
+            "Pendampingan hidup sehat bersama tenaga medis RS Yasmin"
+          ]
+        }
+      },
+      {
+        "id": "club-yasmin-womens",
+        "name": "Yasmin Women's Club",
+        "description": "Wadah edukasi kesehatan wanita, ibu hamil, dan keharmonisan keluarga bersama tim OBGYN & bidan.",
+        "isActive": true,
+        "content": {
+          "image": "/assets/images/komunitas/rsyasminclub_women.jpg",
+          "benefits": [
+            "Konsultasi kesehatan reproduksi wanita dan pendampingan kehamilan",
+            "Edukasi persiapan persalinan nyaman (ERACS) & laktasi",
+            "Komunitas saling mendukung antar ibu dan calon ibu"
+          ]
+        }
+      },
+      {
+        "id": "club-donor-darah",
+        "name": "Komunitas Donor Darah RS Yasmin",
+        "description": "Gerakan kepedulian sosial donor darah sukarela untuk membantu kebutuhan darah pasien di Banyuwangi.",
+        "isActive": true,
+        "content": {
+          "image": "/assets/images/komunitas/rsyasminclub_donordarah.jpg",
+          "benefits": [
+            "Informasi syarat medis dan persiapan sebelum donor darah",
+            "Pemeriksaan tekanan darah & hemoglobin sebelum donor",
+            "Informasi stok & koordinasi bantuan darah darurat bersama CS"
+          ]
+        }
       }
     ]
   }

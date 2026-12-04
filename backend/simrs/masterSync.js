@@ -143,10 +143,9 @@ async function syncRooms() {
   return { entity: 'rooms', count };
 }
 
-// Jalankan semua sinkronisasi; satu entitas gagal tidak menghentikan yang lain.
+// Jalankan sinkronisasi master data (Poli tidak perlu sync Trust Medis sesuai keputusan meeting).
 async function syncAllMasterData() {
   const tasks = [
-    { name: 'polyclinics', fn: syncPolyclinics },
     { name: 'specialists', fn: syncSpecialists },
     { name: 'doctors', fn: syncDoctors },
     { name: 'rooms', fn: syncRooms },

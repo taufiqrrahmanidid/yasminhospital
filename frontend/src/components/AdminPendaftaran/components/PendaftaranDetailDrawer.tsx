@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Pendaftaran, PendaftaranStatus } from '../types';
 import { STATUS_LABEL, SOURCE_LABEL } from '../types';
 import StatusBadge from './StatusBadge';
-import { updateStatus, sendManualMessage } from '../adminApi';
+import { updateStatus, sendManualMessage, reschedulePendaftaran, fetchDoctorsForQuota } from '../adminApi';
 import {
   X,
   Send,
@@ -15,7 +15,9 @@ import {
   ShieldCheck,
   QrCode,
   CreditCard,
-  FileText
+  FileText,
+  Calendar,
+  UserX
 } from 'lucide-react';
 import BarcodeCard from '../../BarcodeCard';
 
@@ -30,6 +32,37 @@ export default function PendaftaranDetailDrawer({ item, onClose, onChanged }: Pr
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  // Reschedule state
+  const [showReschedule, setShowReschedule] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState(item.selectedDate || '');
+  const [rescheduleTimeSlot, setRescheduleTimeSlot] = useState(item.selectedTimeSlot || '');
+  const [savingReschedule, setSavingReschedule] = useState(false);
+  const [doctorHours, setDoctorHours] = useState<string[]>([]);
+
+  const isPoliUmum = /\bpoli\s*umum\b|^umum$/i.test(item.selectedPoli || '');
+
+  useEffect(() => {
+    setRescheduleDate(item.selectedDate || '');
+    setRescheduleTimeSlot(item.selectedTimeSlot || '');
+  }, [item.id, item.selectedDate, item.selectedTimeSlot]);
+
+  useEffect(() => {
+    if (isPoliUmum) {
+      setDoctorHours(['07:00 - 14:00', '14:00 - 21:00']);
+      return;
+    }
+    if (!item.selectedDoctorId || item.selectedDoctorId === '-') return;
+    fetchDoctorsForQuota()
+      .then((docs) => {
+        const doc = docs.find((d: any) => d.id === item.selectedDoctorId);
+        if (doc?.schedule?.hours) {
+          const parsed = String(doc.schedule.hours).split(',').map((s: string) => s.trim()).filter(Boolean);
+          setDoctorHours(parsed);
+        }
+      })
+      .catch(() => {});
+  }, [isPoliUmum, item.selectedDoctorId]);
 
   // Kunci scroll halaman belakang saat drawer terbuka
   React.useEffect(() => {
@@ -50,9 +83,11 @@ export default function PendaftaranDetailDrawer({ item, onClose, onChanged }: Pr
       if (status === 'dibatalkan') {
         setFeedback('⚠️ Status diubah ke DIBATALKAN. Notifikasi alasan pembatalan otomatis dikirim ke WhatsApp pasien.');
       } else if (status === 'diverifikasi') {
-        setFeedback('✅ Status diubah ke DIVERIFIKASI. Notifikasi konfirmasi jadwal resmi otomatis dikirim ke WhatsApp pasien.');
+        setFeedback('✅ Status diubah ke DIVERIFIKASI. Nomor antrean & kode booking diterbitkan.');
       } else if (status === 'selesai') {
         setFeedback('🩺 Status diubah ke SELESAI. Pesan ucapan lekas sembuh otomatis dikirim.');
+      } else if (status === 'tidak_hadir') {
+        setFeedback('🚫 Status ditandai TIDAK HADIR. Catatan absen pasien diperbarui (3x tidak hadir memblokir pendaftaran online selama 6 bulan).');
       } else {
         setFeedback(`Status berhasil diubah ke ${STATUS_LABEL[status]}.`);
       }
@@ -62,6 +97,26 @@ export default function PendaftaranDetailDrawer({ item, onClose, onChanged }: Pr
       setFeedback(err.message || 'Gagal mengubah status.');
     } finally {
       setSavingStatus(false);
+    }
+  };
+
+  const handleSaveReschedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rescheduleDate || !rescheduleTimeSlot) {
+      setFeedback('Tanggal dan sesi jadwal baru wajib diisi.');
+      return;
+    }
+    setSavingReschedule(true);
+    setFeedback(null);
+    try {
+      await reschedulePendaftaran(item.id, rescheduleDate, rescheduleTimeSlot);
+      setFeedback(`📅 Jadwal berhasil diubah ke ${rescheduleDate} (${rescheduleTimeSlot}).`);
+      setShowReschedule(false);
+      onChanged();
+    } catch (err: any) {
+      setFeedback(err.message || 'Gagal reschedule jadwal pasien.');
+    } finally {
+      setSavingReschedule(false);
     }
   };
 
@@ -105,7 +160,7 @@ Nomor Antri : *( ${noAntrian} )*
 Silakan buka Barcode Check-In Anda melalui Portal Pasien:
 🔗 ${window.location.origin}/pasien
 
-_Mohon hadir 30 menit sebelum jam praktek untuk konfirmasi check-in di loket / mesin antrean mandiri RS Yasmin._`;
+_Mohon hadir 1 jam sebelum jam praktek untuk konfirmasi check-in di loket / mesin antrean mandiri RS Yasmin._`;
 
     try {
       await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/pendaftaran/${item.id}/status`, {
@@ -258,7 +313,22 @@ _Mohon hadir 30 menit sebelum jam praktek untuk konfirmasi check-in di loket / m
             <div className="space-y-5">
 
               {/* METODE PEMBAYARAN & BUKTI TRANSFER CARD */}
-              {item.metodePembayaran === 'bayar_di_loket' ? (
+              {item.metodePembayaran === 'penjamin' || item.patientType !== 'Umum' ? (
+                <div className="p-5 bg-teal-50 border border-teal-200 rounded-2xl shadow-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-teal-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-teal-600" />
+                      Penjamin Medis ({item.patientType})
+                    </span>
+                    <span className="text-[10px] text-teal-800 font-extrabold bg-teal-200/50 border border-teal-300 px-2.5 py-0.5 rounded-full uppercase">
+                      Biaya Rp 0
+                    </span>
+                  </div>
+                  <p className="text-xs text-teal-800 leading-relaxed pt-1">
+                    Pasien menggunakan jaminan <strong>{item.patientType}</strong>. Tidak ada tagihan transfer online — silakan verifikasi dokumen identitas &amp; kartu penjamin di bawah.
+                  </p>
+                </div>
+              ) : item.metodePembayaran === 'bayar_di_loket' ? (
                 <div className="p-5 bg-blue-50 border border-blue-200 rounded-2xl shadow-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
@@ -376,21 +446,33 @@ _Mohon hadir 30 menit sebelum jam praktek untuk konfirmasi check-in di loket / m
                   <Row label="No. Kartu Jaminan" value={noKartuAsuransi} mono />
                 )}
 
-                <Row label="Metode Bayar" value={item.metodePembayaran === 'bayar_di_loket' ? 'Loket RS' : 'Transfer Bank'} />
+                <Row
+                  label="Metode Bayar"
+                  value={
+                    item.metodePembayaran === 'penjamin' || item.patientType !== 'Umum'
+                      ? `Ditanggung Penjamin (${item.patientType})`
+                      : item.metodePembayaran === 'bayar_di_loket'
+                        ? 'Loket RS'
+                        : 'Transfer Bank'
+                  }
+                />
 
                 <div className="flex justify-between gap-4 border-b border-gray-50 pb-1.5 last:border-b-0 last:pb-0 items-center">
                   <span className="text-gray-400 font-medium">Nominal Tagihan</span>
                   <span className="text-right font-black text-emerald-700 text-sm font-mono bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    Rp {(item.nominalBiaya || 135000).toLocaleString('id-ID')}
+                    {item.patientType !== 'Umum' || item.metodePembayaran === 'penjamin'
+                      ? 'Rp 0 (Penjamin)'
+                      : `Rp ${Number(item.nominalBiaya ?? 135000).toLocaleString('id-ID')}`}
                   </span>
                 </div>
-                {item.metodePembayaran === 'transfer' && (
+                {item.patientType === 'Umum' && item.metodePembayaran === 'transfer' && (
                   <Row label="Bank Tujuan" value={item.bankTujuan || 'Bank Transfer'} />
                 )}
 
                 <Row label="Poliklinik" value={item.selectedPoli || '-'} />
                 <Row label="Dokter Tujuan" value={item.selectedDoctorName || item.selectedDoctorId} />
                 <Row label="Jadwal Kunjungan" value={`${item.selectedDate} (${item.selectedTimeSlot})`} />
+                {item.estimasiLayanan && <Row label="Estimasi Layanan" value={item.estimasiLayanan} />}
                 {item.complaint && <Row label="Keluhan Medis" value={item.complaint} />}
                 <Row label="Notifikasi WA" value={item.waConfirmationSent ? '✅ Sukses Terkirim' : '⏳ Belum / Menunggu'} />
               </div>
@@ -423,6 +505,8 @@ _Mohon hadir 30 menit sebelum jam praktek untuk konfirmasi check-in di loket / m
                     jadwal={item.selectedTimeSlot}
                     tanggal={item.selectedDate}
                     idTiket={item.id}
+                    estimasiLayanan={item.estimasiLayanan || undefined}
+                    metodePembayaran={item.metodePembayaran}
                   />
 
                   <button
@@ -437,60 +521,150 @@ _Mohon hadir 30 menit sebelum jam praktek untuk konfirmasi check-in di loket / m
               )}
 
               {/* STATUS ACTION BUTTONS */}
-              <div className="space-y-2.5">
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider font-mono">
-                  Tindakan Status Pasien
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    disabled={savingStatus || item.status === 'diverifikasi'}
-                    onClick={() => handleStatusChange('diverifikasi')}
-                    className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'diverifikasi'
-                      ? 'bg-emerald-500 text-white border-emerald-600 opacity-60 cursor-not-allowed'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 active:scale-95'
-                      }`}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Verifikasi &amp; Jadwal</span>
-                  </button>
+              {(() => {
+                const isWaitingTransferProof =
+                  item.patientType === 'Umum' &&
+                  item.metodePembayaran === 'transfer' &&
+                  !item.buktiTransferDikirim;
+                return (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider font-mono">
+                        Tindakan Status Pasien
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowReschedule((v) => !v)}
+                        className="text-[11px] font-bold text-[#0B4F4A] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>{showReschedule ? 'Tutup Reschedule' : 'Ubah Jadwal (Reschedule)'}</span>
+                      </button>
+                    </div>
 
-                  <button
-                    disabled={savingStatus || item.status === 'selesai'}
-                    onClick={() => handleStatusChange('selesai')}
-                    className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'selesai'
-                      ? 'bg-blue-500 text-white border-blue-600 opacity-60 cursor-not-allowed'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 active:scale-95'
-                      }`}
-                  >
-                    <Check className="h-4 w-4" />
-                    <span>Selesai Berobat</span>
-                  </button>
+                    {isWaitingTransferProof && (
+                      <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-semibold text-amber-800">
+                        Pasien Umum (Transfer) belum mengunggah bukti pembayaran. Verifikasi &amp; penerbitan nomor antrean terbuka setelah bukti bayar dikirim (maks. H-1).
+                      </div>
+                    )}
 
-                  <button
-                    disabled={savingStatus || item.status === 'dibatalkan'}
-                    onClick={() => handleStatusChange('dibatalkan')}
-                    className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'dibatalkan'
-                      ? 'bg-rose-500 text-white border-rose-600 opacity-60 cursor-not-allowed'
-                      : 'bg-white hover:bg-rose-50 text-rose-600 border-rose-300 active:scale-95'
-                      }`}
-                  >
-                    <XCircle className="h-4 w-4" />
-                    <span>Batalkan</span>
-                  </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        disabled={savingStatus || item.status === 'diverifikasi' || isWaitingTransferProof}
+                        onClick={() => handleStatusChange('diverifikasi')}
+                        className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'diverifikasi' || isWaitingTransferProof
+                          ? 'bg-emerald-500 text-white border-emerald-600 opacity-50 cursor-not-allowed'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 active:scale-95'
+                          }`}
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Verifikasi &amp; Jadwal</span>
+                      </button>
 
-                  <button
-                    disabled={savingStatus || item.status === 'baru'}
-                    onClick={() => handleStatusChange('baru')}
-                    className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'baru'
-                      ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                      : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300 active:scale-95'
-                      }`}
-                  >
-                    <Clock className="h-4 w-4" />
-                    <span>Status: Baru</span>
-                  </button>
-                </div>
-              </div>
+                      <button
+                        disabled={savingStatus || item.status === 'selesai'}
+                        onClick={() => handleStatusChange('selesai')}
+                        className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'selesai'
+                          ? 'bg-blue-500 text-white border-blue-600 opacity-60 cursor-not-allowed'
+                          : 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600 active:scale-95'
+                          }`}
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>Selesai Berobat</span>
+                      </button>
+
+                      <button
+                        disabled={savingStatus || item.status === 'tidak_hadir'}
+                        onClick={() => handleStatusChange('tidak_hadir')}
+                        className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'tidak_hadir'
+                          ? 'bg-rose-700 text-white border-rose-800 opacity-60 cursor-not-allowed'
+                          : 'bg-white hover:bg-rose-50 text-rose-700 border-rose-300 active:scale-95'
+                          }`}
+                      >
+                        <UserX className="h-4 w-4" />
+                        <span>Tidak Hadir</span>
+                      </button>
+
+                      <button
+                        disabled={savingStatus || item.status === 'dibatalkan'}
+                        onClick={() => handleStatusChange('dibatalkan')}
+                        className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'dibatalkan'
+                          ? 'bg-rose-500 text-white border-rose-600 opacity-60 cursor-not-allowed'
+                          : 'bg-white hover:bg-rose-50 text-rose-600 border-rose-300 active:scale-95'
+                          }`}
+                      >
+                        <XCircle className="h-4 w-4" />
+                        <span>Batalkan</span>
+                      </button>
+
+                      <button
+                        disabled={savingStatus || item.status === 'baru'}
+                        onClick={() => handleStatusChange('baru')}
+                        className={`col-span-2 p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 transition-all cursor-pointer shadow-xs ${item.status === 'baru'
+                          ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                          : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300 active:scale-95'
+                          }`}
+                      >
+                        <Clock className="h-4 w-4" />
+                        <span>Kembalikan ke Status: Baru</span>
+                      </button>
+                    </div>
+
+                    {showReschedule && (
+                      <form onSubmit={handleSaveReschedule} className="p-4 bg-[#F8FAF9] border border-emerald-200 rounded-2xl space-y-3 mt-2 text-xs">
+                        <div className="font-bold text-[#0B4F4A] flex items-center gap-1.5">
+                          <Calendar className="h-4 w-4" />
+                          <span>Reschedule Jadwal Kunjungan</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="text-[10px] font-bold text-gray-500 uppercase font-mono block mb-1">Tanggal Baru</label>
+                            <input
+                              type="date"
+                              required
+                              value={rescheduleDate}
+                              onChange={(e) => setRescheduleDate(e.target.value)}
+                              className="w-full p-2.5 bg-white border border-gray-300 rounded-xl font-mono font-bold text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold text-gray-500 uppercase font-mono block mb-1">Sesi Baru</label>
+                            {doctorHours.length > 0 ? (
+                              <select
+                                required
+                                value={rescheduleTimeSlot}
+                                onChange={(e) => setRescheduleTimeSlot(e.target.value)}
+                                className="w-full p-2.5 bg-white border border-gray-300 rounded-xl font-bold text-xs"
+                              >
+                                <option value="">-- Pilih Sesi --</option>
+                                {doctorHours.map((slot) => (
+                                  <option key={slot} value={slot}>{slot}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                required
+                                value={rescheduleTimeSlot}
+                                onChange={(e) => setRescheduleTimeSlot(e.target.value)}
+                                placeholder="Contoh: 07:00 - 14:00"
+                                className="w-full p-2.5 bg-white border border-gray-300 rounded-xl font-mono font-bold text-xs"
+                              />
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={savingReschedule}
+                          className="w-full py-2.5 bg-[#0B4F4A] hover:bg-[#0E625C] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          {savingReschedule ? 'Menyimpan...' : 'Simpan Jadwal Baru'}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* FORM PESAN KUSTOM KE WHATSAPP DENGAN TEMPLATE INSTAN */}
               <div className="space-y-2.5 pt-2 border-t border-divider">

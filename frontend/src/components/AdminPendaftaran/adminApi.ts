@@ -4,12 +4,20 @@ const API_BASE = import.meta.env.VITE_BACKEND_URL + '/api';
 
 // Auth via httpOnly cookie (credentials: 'include') — TIDAK ada token di localStorage.
 
-// Ambil daftar antrean dari PostgreSQL
+// Ambil daftar antrean dari database
 export async function fetchPendaftaranList(filter?: {
   status?: PendaftaranStatus | '';
   source?: string;
+  date?: string;
+  dailyWindow?: '06-21' | '';
 }): Promise<Pendaftaran[]> {
-  const res = await fetch(`${API_BASE}/pendaftaran`, {
+  const params = new URLSearchParams();
+  if (filter?.dailyWindow === '06-21') {
+    params.set('dailyWindow', '06-21');
+    if (filter.date) params.set('date', filter.date);
+  }
+  const qs = params.toString();
+  const res = await fetch(`${API_BASE}/pendaftaran${qs ? `?${qs}` : ''}`, {
     credentials: 'include',
   });
 
@@ -37,7 +45,53 @@ export async function updateStatus(id: string, status: PendaftaranStatus, notes?
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status, notes }),
   });
-  if (!res.ok) throw new Error('Gagal memperbarui status di server.');
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData?.error || 'Gagal memperbarui status di server.');
+  }
+}
+
+// Reschedule jadwal pasien (validasi jadwal dokter / Poli Umum di backend)
+export async function reschedulePendaftaran(
+  id: string,
+  selectedDate: string,
+  selectedTimeSlot: string
+): Promise<Pendaftaran> {
+  const res = await fetch(`${API_BASE}/admin/pendaftaran/${id}/reschedule`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ selectedDate, selectedTimeSlot }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Gagal mengubah jadwal pasien.');
+  }
+  return data.item;
+}
+
+// Monitoring & kontrol kuota / tutup buka pendaftaran dokter
+export async function fetchDoctorsForQuota(): Promise<any[]> {
+  const res = await fetch(`${API_BASE}/doctors`, { credentials: 'include' });
+  if (!res.ok) throw new Error('Gagal mengambil daftar dokter.');
+  return res.json();
+}
+
+export async function updateDoctorQuota(
+  doctorId: string,
+  payload: { isClosed?: boolean; maxQuota?: number }
+): Promise<any> {
+  const res = await fetch(`${API_BASE}/admin/doctors/${doctorId}/quota`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Gagal memperbarui kuota dokter.');
+  }
+  return data.doctor;
 }
 
 // Kirim pesan manual ke WhatsApp pasien via Bot

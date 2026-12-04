@@ -88,7 +88,7 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
   const [selectedDate, setSelectedDate] = useState(draft?.selectedDate || new Date().toISOString().split('T')[0]);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState(draft?.selectedTimeSlot || '');
 
-  const [quotaInfo, setQuotaInfo] = useState<{ totalQuota: number; used: number; remaining: number; isFull: boolean } | null>(null);
+  const [quotaInfo, setQuotaInfo] = useState<{ totalQuota: number; used: number; remaining: number; isFull: boolean; isClosed?: boolean } | null>(null);
   const [loadingQuota, setLoadingQuota] = useState(false);
 
   // Validasi Identitas
@@ -98,7 +98,7 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
 
   // Pembayaran
   const [metodePembayaran, setMetodePembayaran] = useState<'transfer' | 'bayar_di_loket'>(draft?.metodePembayaran || 'transfer');
-  const [bankTujuan, setBankTujuan] = useState<'Mandiri' | 'BCA'>(draft?.bankTujuan || 'Mandiri');
+  const [bankTujuan, setBankTujuan] = useState<string>(draft?.bankTujuan || 'Mandiri');
   const [buktiTransferImage, setBuktiTransferImage] = useState<string | null>(null);
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
@@ -114,7 +114,14 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
   useEffect(() => {
     fetch(import.meta.env.VITE_BACKEND_URL + '/api/banks')
       .then(res => res.json())
-      .then(data => setBankAccounts(data))
+      .then(data => {
+        if (Array.isArray(data)) {
+          setBankAccounts(data);
+          if (data.length > 0 && !draft?.bankTujuan) {
+            setBankTujuan(data[0].bankName);
+          }
+        }
+      })
       .catch(err => console.error('Gagal memuat rekening bank', err));
   }, []);
 
@@ -231,6 +238,8 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
         .then(data => setQuotaInfo(data))
         .catch(() => setQuotaInfo(null))
         .finally(() => setLoadingQuota(false));
+    } else {
+      setQuotaInfo(null);
     }
   }, [selectedDate, selectedTimeSlot, selectedDoctorId, selectedDoctorName]);
 
@@ -246,10 +255,34 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
   };
   const isSessionExpired = checkIsSessionExpired();
 
+  const isPoliUmum = useMemo(() => /\bpoli\s*umum\b|^umum$/i.test(selectedPoli), [selectedPoli]);
+  const selectedPoliObj = useMemo(
+    () => poliData.find(p => p.name === selectedPoli || `Poli ${p.name}` === selectedPoli),
+    [poliData, selectedPoli]
+  );
+  const isPoliMcu = useMemo(
+    () => Boolean(selectedPoliObj?.isMcu) || /mcu|medical check/i.test(selectedPoli),
+    [selectedPoliObj, selectedPoli]
+  );
+  const isPoliUmumWeekend = useMemo(() => {
+    if (!isPoliUmum || !selectedDate) return false;
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    if (!y || !m || !d) return false;
+    const day = new Date(y, m - 1, d).getDay();
+    return day === 0 || day === 6;
+  }, [isPoliUmum, selectedDate]);
+
+  useEffect(() => {
+    if (isPoliUmum && selectedDoctorId !== 'POLI-UMUM') {
+      setSelectedDoctorId('POLI-UMUM');
+      setSelectedDoctorName('Dokter Poli Umum');
+    }
+  }, [isPoliUmum, selectedDoctorId]);
+
   const nominalBiayaPoli = useMemo(() => {
-    const selected = poliData.find(p => p.name === selectedPoli);
-    return selected && selected.price ? Number(selected.price) : 135000;
-  }, [poliData, selectedPoli]);
+    if (patientType !== 'Umum') return 0;
+    return selectedPoliObj && selectedPoliObj.price ? Number(selectedPoliObj.price) : 135000;
+  }, [selectedPoliObj, patientType]);
 
   const handleImageFileChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -374,6 +407,11 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
       showToast('Nama Lengkap dan Nomor WhatsApp wajib diisi!', 'warning'); return;
     }
 
+    if (isPoliMcu && !['Umum', 'Asuransi'].includes(patientType)) {
+      showToast('Poliklinik MCU hanya melayani penjamin Umum/Mandiri atau Asuransi.', 'error');
+      return;
+    }
+
     setValidatingIdentity(true);
     try {
       const payload = {
@@ -381,6 +419,7 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
         phone,
         patientType,
         patientStatus,
+        selectedPoli,
         nik: nik.trim(),
         noIdentitas: patientStatus === 'Lama' ? noRM.trim() : nik.trim(),
         bpjsNumber: bpjsNumber.trim(),
@@ -424,10 +463,10 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
       return;
     }
 
-    // if (metodePembayaran === 'transfer' && !buktiTransferImage) {
-    //   showToast('Foto bukti transfer pembayaran WAJIB diunggah sebelum mengirim pendaftaran!', 'warning');
-    //   return;
-    // }
+    if (isPoliUmum && isPoliUmumWeekend) {
+      showToast('Poli Umum hanya buka hari Senin - Jumat.', 'warning');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -440,6 +479,11 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
             : patientType === 'Perusahaan'
               ? `${companyPartner} - ${companyCardNumber.trim()}`
               : null;
+
+      const isUmum = patientType === 'Umum';
+      const formattedBankTujuan = isUmum && metodePembayaran === 'transfer'
+        ? (/^bank\b/i.test(bankTujuan.trim()) ? bankTujuan.trim() : `Bank ${bankTujuan.trim()}`)
+        : null;
 
       const payload = {
         patientName,
@@ -455,14 +499,14 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
             : null,
         fotoRujukan: patientType === 'BPJS' ? rujukanFile : null,
         selectedPoli,
-        selectedDoctorId,
-        selectedDoctorName,
+        selectedDoctorId: isPoliUmum ? 'POLI-UMUM' : selectedDoctorId,
+        selectedDoctorName: isPoliUmum ? 'Dokter Poli Umum' : selectedDoctorName,
         selectedDate,
         selectedTimeSlot,
-        metodePembayaran,
-        bankTujuan: metodePembayaran === 'transfer' ? `Bank ${bankTujuan}` : null,
-        nominalBiaya: nominalBiayaPoli,
-        buktiTransferImage: metodePembayaran === 'transfer' ? buktiTransferImage : null,
+        metodePembayaran: isUmum ? metodePembayaran : 'penjamin',
+        bankTujuan: formattedBankTujuan,
+        nominalBiaya: isUmum ? nominalBiayaPoli : 0,
+        buktiTransferImage: isUmum && metodePembayaran === 'transfer' ? buktiTransferImage : null,
       };
 
       const res = await fetch(import.meta.env.VITE_BACKEND_URL + '/api/pendaftaran/submit-token', {
@@ -578,7 +622,7 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
               </div>
               <div>
                 <h2 className="text-2xl font-display font-black text-gray-900 tracking-tight">Buka Formulir Pendaftaran</h2>
-                <p className="text-sm text-gray-500 max-w-sm mx-auto mt-2 leading-relaxed">Masukkan Nomor WhatsApp &amp; 4-digit sandi resmi yang dikirimkan oleh Admin RS Yasmin.</p>
+                <p className="text-sm text-gray-500 max-w-sm mx-auto mt-2 leading-relaxed">Masukkan Nomor WhatsApp &amp; sandi akses resmi yang dikirimkan oleh Admin RS Yasmin.</p>
               </div>
             </div>
 
@@ -599,7 +643,7 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
                   <KeyRound className="h-4 w-4 text-[#0B4F4A]" /> Kata Sandi
                 </label>
                 <input
-                  type="password" required placeholder="••••" value={authPasscode}
+                  type="password" required placeholder="Masukkan sandi akses" value={authPasscode}
                   onChange={(e) => setAuthPasscode(e.target.value)}
                   className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-mono font-bold tracking-widest text-[#0B4F4A] focus:bg-white focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all duration-300"
                 />
@@ -745,16 +789,44 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[320px] overflow-y-auto pr-2 custom-scrollbar">
               {filteredPoliList.map((poli, idx) => {
                 const isSelected = selectedPoli === poli;
+                const poliObj = poliData.find(p => p.name === poli);
+                const poliIsMcu = Boolean(poliObj?.isMcu) || /mcu|medical check/i.test(poli);
+                const mcuDisallowed = poliIsMcu && (patientType === 'BPJS' || patientType === 'Perusahaan');
                 return (
                   <button
-                    key={idx} onClick={() => { setSelectedPoli(poli); setStep(4); }}
-                    className={`p-4 rounded-2xl border text-center text-xs font-bold transition-all duration-300 flex flex-col items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-md ${isSelected
-                      ? 'bg-gradient-to-br from-[#0B4F4A] to-[#147970] text-white border-[#0B4F4A] shadow-md ring-2 ring-emerald-500 ring-offset-1'
-                      : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500/50 hover:bg-emerald-50/30'
-                      }`}
+                    key={idx}
+                    onClick={() => {
+                      if (mcuDisallowed) {
+                        showToast('Poliklinik MCU hanya melayani penjamin Umum/Mandiri atau Asuransi.', 'error');
+                        return;
+                      }
+                      const poliIsUmum = /\bpoli\s*umum\b|^umum$/i.test(poli);
+                      setSelectedPoli(poli);
+                      if (poliIsUmum) {
+                        setSelectedDoctorId('POLI-UMUM');
+                        setSelectedDoctorName('Dokter Poli Umum');
+                      } else if (selectedDoctorId === 'POLI-UMUM') {
+                        setSelectedDoctorId('');
+                        setSelectedDoctorName('');
+                      }
+                      setSelectedTimeSlot('');
+                      setStep(4);
+                    }}
+                    className={`p-4 rounded-2xl border text-center text-xs font-bold transition-all duration-300 flex flex-col items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-md ${
+                      mcuDisallowed
+                        ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-70'
+                        : isSelected
+                          ? 'bg-gradient-to-br from-[#0B4F4A] to-[#147970] text-white border-[#0B4F4A] shadow-md ring-2 ring-emerald-500 ring-offset-1'
+                          : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500/50 hover:bg-emerald-50/30'
+                    }`}
                   >
-                    <Stethoscope className={`h-5 w-5 ${isSelected ? 'text-emerald-200' : 'text-emerald-500'}`} />
+                    <Stethoscope className={`h-5 w-5 ${isSelected ? 'text-emerald-200' : mcuDisallowed ? 'text-gray-400' : 'text-emerald-500'}`} />
                     <span className="truncate w-full">{poli.replace('Poli ', '')}</span>
+                    {poliIsMcu && (
+                      <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${mcuDisallowed ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100/80 text-emerald-800'}`}>
+                        Umum / Asuransi
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -772,47 +844,63 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
         {step === 4 && (
           <div className="space-y-5 animate-fade-in text-left">
             <div className="space-y-1 border-b border-gray-100 pb-4">
-              <h2 className="text-xl font-display font-black text-gray-900">Pilih Dokter &amp; Waktu</h2>
+              <h2 className="text-xl font-display font-black text-gray-900">
+                {isPoliUmum ? 'Pilih Jadwal Poli Umum' : 'Pilih Dokter & Waktu'}
+              </h2>
               <p className="text-sm text-gray-500">Jadwal terintegrasi langsung dengan sistem SIMRS.</p>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-500 uppercase tracking-widest font-mono">Pilih Dokter ({selectedPoli}):</label>
-              {(() => {
-                const cleanPoliName = selectedPoli.replace('Poli ', '').toLowerCase();
-                const availableDoctors = allDoctors.filter(doc =>
-                  (doc.subSpecialty && doc.subSpecialty.toLowerCase().includes(cleanPoliName)) ||
-                  (doc.specialty && doc.specialty.toLowerCase().includes(cleanPoliName)) ||
-                  (doc.name && doc.name.toLowerCase().includes(cleanPoliName))
-                );
+            {isPoliUmum ? (
+              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-1">
+                <div className="flex items-center gap-2 text-[#0B4F4A] font-black text-sm">
+                  <Stethoscope className="h-4 w-4 text-emerald-600" />
+                  <span>Poli Umum — Ditangani Dokter Jaga Poli Umum</span>
+                </div>
+                <p className="text-xs text-gray-600">
+                  Tanpa memilih dokter tertentu. Layanan buka hari <strong>Senin – Jumat</strong> dengan Sesi Pagi (07:00 - 14:00) &amp; Siang (14:00 - 21:00).
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-500 uppercase tracking-widest font-mono">Pilih Dokter ({selectedPoli}):</label>
+                {(() => {
+                  const cleanPoliName = selectedPoli.replace('Poli ', '').toLowerCase();
+                  const availableDoctors = allDoctors.filter(doc =>
+                    (doc.subSpecialty && doc.subSpecialty.toLowerCase().includes(cleanPoliName)) ||
+                    (doc.specialty && doc.specialty.toLowerCase().includes(cleanPoliName)) ||
+                    (doc.name && doc.name.toLowerCase().includes(cleanPoliName))
+                  );
 
-                if (availableDoctors.length === 0) {
-                  return <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800 font-bold flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Belum ada jadwal dokter untuk poli ini.</div>;
-                }
+                  if (availableDoctors.length === 0) {
+                    return <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800 font-bold flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Belum ada jadwal dokter untuk poli ini.</div>;
+                  }
 
-                return (
-                  <div className="relative">
-                    <select
-                      value={selectedDoctorId}
-                      onChange={(e) => {
-                        const docId = e.target.value;
-                        setSelectedDoctorId(docId);
-                        const doc = availableDoctors.find((d: any) => d.id === docId);
-                        if (doc) setSelectedDoctorName(doc.name);
-                        setSelectedTimeSlot('');
-                      }}
-                      className="appearance-none w-full p-4 pr-12 bg-white border border-gray-200 rounded-2xl text-sm font-bold text-gray-800 focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer transition-all duration-300 shadow-sm outline-none"
-                    >
-                      <option value="">-- Pilih Dokter --</option>
-                      {availableDoctors.map((doc: any) => (
-                        <option key={doc.id} value={doc.id}>{doc.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 pointer-events-none" />
-                  </div>
-                );
-              })()}
-            </div>
+                  return (
+                    <div className="relative">
+                      <select
+                        value={selectedDoctorId}
+                        onChange={(e) => {
+                          const docId = e.target.value;
+                          setSelectedDoctorId(docId);
+                          const doc = availableDoctors.find((d: any) => d.id === docId);
+                          if (doc) setSelectedDoctorName(doc.name);
+                          setSelectedTimeSlot('');
+                        }}
+                        className="appearance-none w-full p-4 pr-12 bg-white border border-gray-200 rounded-2xl text-sm font-bold text-gray-800 focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer transition-all duration-300 shadow-sm outline-none"
+                      >
+                        <option value="">-- Pilih Dokter --</option>
+                        {availableDoctors.map((doc: any) => (
+                          <option key={doc.id} value={doc.id}>
+                            {doc.name}{doc.isClosed ? ' (Pendaftaran Ditutup)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 pointer-events-none" />
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -830,7 +918,11 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
                     className="appearance-none w-full p-4 pr-12 bg-white border border-gray-200 rounded-2xl text-sm font-bold text-gray-800 focus:bg-white focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer transition-all duration-300 shadow-sm outline-none"
                   >
                     <option value="">-- Pilih Jam --</option>
-                    {(() => {
+                    {isPoliUmum ? (
+                      ['07:00 - 14:00', '14:00 - 21:00'].map((slot) => (
+                        <option key={slot} value={slot}>{slot}</option>
+                      ))
+                    ) : (() => {
                       const selectedDoc = allDoctors.find((d: any) => d.id === selectedDoctorId);
                       const hoursStr = selectedDoc?.schedule?.hours || '';
                       const hoursArray = hoursStr.split(',').map((h: string) => h.trim()).filter(Boolean);
@@ -847,6 +939,8 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
                 <span className="text-[10px] font-black text-emerald-700 uppercase tracking-widest font-mono block mb-1">Ketersediaan Kuota:</span>
                 {loadingQuota ? (
                   <span className="text-gray-500 font-bold animate-pulse">Memeriksa...</span>
+                ) : quotaInfo?.isClosed ? (
+                  <span className="text-rose-600 font-black text-sm">Pendaftaran Ditutup</span>
                 ) : quotaInfo ? (
                   <div className="flex items-baseline space-x-2">
                     <span className={`font-mono font-black text-2xl ${quotaInfo.isFull ? 'text-rose-600' : 'text-emerald-700'}`}>
@@ -858,8 +952,26 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
                   <span className="text-gray-500 font-bold text-xs">Standar SIMRS</span>
                 )}
               </div>
-              {quotaInfo?.isFull && <span className="px-3 py-1 bg-rose-100 text-rose-800 font-black text-[10px] rounded-lg uppercase tracking-wider">Penuh</span>}
+              {quotaInfo?.isClosed ? (
+                <span className="px-3 py-1 bg-rose-100 text-rose-800 font-black text-[10px] rounded-lg uppercase tracking-wider">Tutup</span>
+              ) : quotaInfo?.isFull ? (
+                <span className="px-3 py-1 bg-rose-100 text-rose-800 font-black text-[10px] rounded-lg uppercase tracking-wider">Penuh</span>
+              ) : null}
             </div>
+
+            {isPoliUmumWeekend && (
+              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-sm font-bold text-rose-800 flex items-start gap-3 shadow-sm">
+                <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 mt-0.5" />
+                <span>Poli Umum hanya buka pada hari kerja (<strong>Senin – Jumat</strong>). Silakan pilih tanggal hari kerja.</span>
+              </div>
+            )}
+
+            {quotaInfo?.isClosed && (
+              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-sm font-bold text-rose-800 flex items-start gap-3 shadow-sm">
+                <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 mt-0.5" />
+                <span>Pendaftaran dokter untuk tanggal dan sesi ini sedang ditutup sementara oleh petugas. Silakan pilih dokter atau tanggal lain.</span>
+              </div>
+            )}
 
             {isSessionExpired && (
               <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm font-bold text-amber-800 flex items-start gap-3 shadow-sm animate-shake">
@@ -873,9 +985,9 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
                 <ArrowLeft className="h-4 w-4" /> Kembali
               </button>
               <button
-                disabled={isSessionExpired || quotaInfo?.isFull || !selectedDoctorId || !selectedTimeSlot}
+                disabled={isSessionExpired || isPoliUmumWeekend || quotaInfo?.isClosed || quotaInfo?.isFull || !selectedDoctorId || !selectedTimeSlot || !selectedDate}
                 onClick={() => setStep(5)}
-                className={`px-8 py-3.5 rounded-2xl font-black flex items-center gap-2 transition-all duration-300 shadow-lg ${isSessionExpired || quotaInfo?.isFull || !selectedDoctorId || !selectedTimeSlot
+                className={`px-8 py-3.5 rounded-2xl font-black flex items-center gap-2 transition-all duration-300 shadow-lg ${isSessionExpired || isPoliUmumWeekend || quotaInfo?.isClosed || quotaInfo?.isFull || !selectedDoctorId || !selectedTimeSlot || !selectedDate
                   ? 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
                   : 'bg-[#0B4F4A] hover:bg-[#0E625C] text-white hover:-translate-y-0.5 hover:shadow-emerald-900/30'
                   }`}
@@ -1070,86 +1182,136 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
                 disabled={validatingIdentity} onClick={handleLanjutPembayaran}
                 className="px-8 py-3.5 bg-[#0B4F4A] hover:bg-[#0E625C] disabled:opacity-60 text-white font-black rounded-2xl flex items-center gap-2 shadow-lg hover:-translate-y-0.5 hover:shadow-emerald-900/30 transition-all duration-300"
               >
-                <span>{validatingIdentity ? 'Memvalidasi...' : 'Lanjut Pembayaran'}</span>
+                <span>{validatingIdentity ? 'Memvalidasi...' : (patientType === 'Umum' ? 'Lanjut Pembayaran' : 'Lanjut Konfirmasi')}</span>
                 {!validatingIdentity && <ArrowRight className="h-4 w-4" />}
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 6: PEMBAYARAN */}
+        {/* STEP 6: PEMBAYARAN (KHUSUS UMUM) / KONFIRMASI PENJAMIN */}
         {step === 6 && (
           <div className="space-y-6 animate-fade-in text-left">
-            <div className="space-y-1 border-b border-gray-100 pb-4">
-              <h2 className="text-xl font-display font-black text-gray-900">Penyelesaian Pembayaran</h2>
-              <p className="text-sm text-gray-500">Pilih metode pembayaran biaya poliklinik resmi RS Yasmin.</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <button
-                type="button" onClick={() => setMetodePembayaran('transfer')}
-                className={`p-4 rounded-2xl border text-center font-black transition-all duration-300 ${metodePembayaran === 'transfer' ? 'bg-[#0B4F4A] text-white border-[#0B4F4A] shadow-lg shadow-emerald-900/20 ring-1 ring-[#0B4F4A]' : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500/40'
-                  }`}
-              >
-                1. Transfer Bank
-              </button>
-              <button
-                type="button" onClick={() => setMetodePembayaran('bayar_di_loket')}
-                className={`p-4 rounded-2xl border text-center font-black transition-all duration-300 ${metodePembayaran === 'bayar_di_loket' ? 'bg-[#0B4F4A] text-white border-[#0B4F4A] shadow-lg shadow-emerald-900/20 ring-1 ring-[#0B4F4A]' : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500/40'
-                  }`}
-              >
-                2. Bayar di Loket
-              </button>
-            </div>
-
-            {metodePembayaran === 'transfer' && (
-              <div className="space-y-5 animate-fade-in">
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 flex items-start gap-2.5">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-                  <p className="leading-relaxed">
-                    <strong>Batas Pembayaran:</strong> Pembayaran transfer wajib diselesaikan paling lambat <strong>H-1 sebelum tanggal kunjungan</strong> yang dipilih agar tiket antrean dapat terbit.
-                  </p>
+            {patientType !== 'Umum' ? (
+              <>
+                <div className="space-y-1 border-b border-gray-100 pb-4">
+                  <h2 className="text-xl font-display font-black text-gray-900">Konfirmasi Jaminan ({patientType})</h2>
+                  <p className="text-sm text-gray-500">Pasien dengan jaminan {patientType} tidak dikenakan pembayaran pendaftaran online.</p>
                 </div>
 
-                <div className="bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white p-6 sm:p-7 rounded-[2rem] shadow-xl border border-slate-700/50 space-y-5 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-
-                  <div className="flex items-center justify-between border-b border-slate-700 pb-3">
-                    <span className="text-[10px] font-mono tracking-widest text-emerald-400 uppercase font-black">REKENING RESMI</span>
-                    <span className="text-sm font-black text-amber-400 bg-amber-400/10 px-3 py-1 rounded-lg border border-amber-400/20 shadow-inner">
-                      Biaya: Rp {nominalBiayaPoli.toLocaleString('id-ID')}
+                <div className="p-6 bg-gradient-to-br from-emerald-50 to-teal-50/40 border border-emerald-200 rounded-3xl space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-[#0B4F4A] uppercase tracking-widest font-mono">Ringkasan Biaya Pendaftaran</span>
+                    <span className="text-sm font-black text-emerald-800 bg-emerald-100 px-3 py-1 rounded-lg border border-emerald-300">
+                      Rp 0 (Ditanggung {patientType})
                     </span>
                   </div>
-
-                  <div className="space-y-3">
-                    {bankAccounts.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic">Belum ada rekening bank yang ditambahkan.</p>
-                    ) : (
-                      bankAccounts.map((bank) => (
-                        <div key={bank.id} className="flex items-center justify-between bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 hover:border-slate-500 transition-colors">
-                          <div>
-                            <span className="text-[10px] text-slate-400 block font-mono font-bold uppercase">{bank.bankName}</span>
-                            <strong className="text-base tracking-wider font-mono text-white">{bank.accountNumber}</strong>
-                          </div>
-                          <button type="button" onClick={() => copyAccount(bank.accountNumber)} className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer active:scale-95">
-                            {copiedAccount === bank.accountNumber ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                            <span>{copiedAccount === bank.accountNumber ? 'Tersalin' : 'Salin'}</span>
-                          </button>
-                        </div>
-                      ))
-                    )}
+                  <div className="text-xs text-gray-700 space-y-1.5 leading-relaxed">
+                    <p><strong>Poliklinik:</strong> {selectedPoli}</p>
+                    <p><strong>Dokter:</strong> {selectedDoctorName || 'Dokter Poli Umum'}</p>
+                    <p><strong>Jadwal:</strong> {selectedDate} ({selectedTimeSlot})</p>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-mono font-semibold">a/n {bankAccounts[0]?.accountHolder || 'RS Yasmin Banyuwangi'}</p>
+                  <p className="text-[11px] text-emerald-800 bg-white/80 p-3 rounded-xl border border-emerald-100">
+                    Mohon bawa <strong>kartu {patientType} asli &amp; identitas/rujukan</strong> saat melakukan check-in di RS Yasmin (hadir 1 jam lebih awal).
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-1 border-b border-gray-100 pb-4">
+                  <h2 className="text-xl font-display font-black text-gray-900">Penyelesaian Pembayaran</h2>
+                  <p className="text-sm text-gray-500">Pilih metode pembayaran biaya poliklinik resmi RS Yasmin (Pasien Umum).</p>
                 </div>
 
-                <div className="p-5 bg-emerald-50/50 border-2 border-dashed border-emerald-300 rounded-[2rem] space-y-3 text-sm transition-all hover:bg-emerald-50 hover:border-emerald-400 group">
-                  <div className="flex items-center justify-between">
-                    <label className="font-black text-[#0B4F4A] uppercase text-[11px] tracking-widest">Upload Bukti Transfer <span className="text-rose-500">*</span></label>
-                    {buktiTransferImage && <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full flex items-center gap-1 animate-fade-in"><CheckCircle2 className="h-3.5 w-3.5" /> Foto Siap</span>}
-                  </div>
-                  <input type="file" accept="image/*" onChange={(e) => handleImageFileChange(e, setBuktiTransferImage)} className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-[#0B4F4A] file:text-white hover:file:bg-[#0E625C] file:transition-all file:cursor-pointer bg-white border border-gray-200 rounded-xl shadow-sm group-hover:shadow-md transition-all" />
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <button
+                    type="button" onClick={() => setMetodePembayaran('transfer')}
+                    className={`p-4 rounded-2xl border text-center font-black transition-all duration-300 ${metodePembayaran === 'transfer' ? 'bg-[#0B4F4A] text-white border-[#0B4F4A] shadow-lg shadow-emerald-900/20 ring-1 ring-[#0B4F4A]' : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500/40'
+                      }`}
+                  >
+                    1. Transfer Bank
+                  </button>
+                  <button
+                    type="button" onClick={() => setMetodePembayaran('bayar_di_loket')}
+                    className={`p-4 rounded-2xl border text-center font-black transition-all duration-300 ${metodePembayaran === 'bayar_di_loket' ? 'bg-[#0B4F4A] text-white border-[#0B4F4A] shadow-lg shadow-emerald-900/20 ring-1 ring-[#0B4F4A]' : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500/40'
+                      }`}
+                  >
+                    2. Bayar di Loket
+                  </button>
                 </div>
-              </div>
+
+                {metodePembayaran === 'transfer' && (
+                  <div className="space-y-5 animate-fade-in">
+                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 flex items-start gap-2.5">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                      <p className="leading-relaxed">
+                        <strong>Batas Pembayaran H-1:</strong> Anda dapat mengunggah bukti transfer sekarang atau menyusul melalui <strong>Portal Pasien paling lambat H-1 sebelum tanggal kunjungan</strong>. Nomor antrean diterbitkan setelah bukti pembayaran diverifikasi.
+                      </p>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white p-6 sm:p-7 rounded-[2rem] shadow-xl border border-slate-700/50 space-y-5 relative overflow-hidden">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+
+                      <div className="flex items-center justify-between border-b border-slate-700 pb-3">
+                        <span className="text-[10px] font-mono tracking-widest text-emerald-400 uppercase font-black">PILIH REKENING RESMI RS YASMIN</span>
+                        <span className="text-sm font-black text-amber-400 bg-amber-400/10 px-3 py-1 rounded-lg border border-amber-400/20 shadow-inner">
+                          Biaya: Rp {nominalBiayaPoli.toLocaleString('id-ID')}
+                        </span>
+                      </div>
+
+                      <div className="space-y-3">
+                        {bankAccounts.length === 0 ? (
+                          <p className="text-xs text-slate-400 italic">Belum ada rekening bank yang ditambahkan.</p>
+                        ) : (
+                          bankAccounts.map((bank) => {
+                            const isBankSelected = bankTujuan === bank.bankName;
+                            return (
+                              <div
+                                key={bank.id}
+                                onClick={() => setBankTujuan(bank.bankName)}
+                                className={`flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer ${
+                                  isBankSelected
+                                    ? 'bg-emerald-950/60 border-emerald-400 ring-1 ring-emerald-400'
+                                    : 'bg-slate-800/80 border-slate-700/80 hover:border-slate-500'
+                                }`}
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isBankSelected ? 'border-emerald-400 bg-emerald-400' : 'border-slate-500'}`}>
+                                    {isBankSelected && <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />}
+                                  </div>
+                                  <div>
+                                    <span className="text-[10px] text-slate-300 block font-mono font-bold uppercase">{bank.bankName}</span>
+                                    <strong className="text-base tracking-wider font-mono text-white">{bank.accountNumber}</strong>
+                                    <span className="block text-[10px] text-slate-400 font-mono">a/n {bank.accountHolder || 'RS Yasmin Banyuwangi'}</span>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); copyAccount(bank.accountNumber); }}
+                                  className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                                >
+                                  {copiedAccount === bank.accountNumber ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                                  <span>{copiedAccount === bank.accountNumber ? 'Tersalin' : 'Salin'}</span>
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-5 bg-emerald-50/50 border-2 border-dashed border-emerald-300 rounded-[2rem] space-y-3 text-sm transition-all hover:bg-emerald-50 hover:border-emerald-400 group">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <label className="font-black text-[#0B4F4A] uppercase text-[11px] tracking-widest">
+                          Upload Bukti Transfer <span className="text-amber-700 font-semibold normal-case">(Opsional sekarang — maks. H-1)</span>
+                        </label>
+                        {buktiTransferImage && <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full flex items-center gap-1 animate-fade-in"><CheckCircle2 className="h-3.5 w-3.5" /> Foto Siap</span>}
+                      </div>
+                      <input type="file" accept="image/*" onChange={(e) => handleImageFileChange(e, setBuktiTransferImage)} className="w-full text-xs text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-[#0B4F4A] file:text-white hover:file:bg-[#0E625C] file:transition-all file:cursor-pointer bg-white border border-gray-200 rounded-xl shadow-sm group-hover:shadow-md transition-all" />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             <div className="flex justify-between items-center pt-4 border-t border-gray-100 text-sm">
@@ -1193,7 +1355,13 @@ export default function PatientRegistrationWizard({ token, onComplete }: Props) 
               </h2>
               <p className="text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
                 {currentBooking.status === 'baru'
-                  ? (currentBooking.metodePembayaran === 'bayar_di_loket' ? 'Pendaftaran diterima. Petugas menyiapkan tiket antrean Anda. Silakan selesaikan administrasi di Loket RS saat Check-in.' : 'Petugas pendaftaran RS Yasmin sedang memeriksa bukti transfer Anda di sistem.')
+                  ? (currentBooking.metodePembayaran === 'penjamin'
+                    ? `Pendaftaran penjamin ${currentBooking.patientType} diterima. Petugas sedang memverifikasi berkas jaminan Anda.`
+                    : currentBooking.metodePembayaran === 'bayar_di_loket'
+                      ? 'Pendaftaran diterima. Petugas menyiapkan tiket antrean Anda. Silakan selesaikan administrasi di Loket RS saat Check-in.'
+                      : currentBooking.buktiTransferDikirim
+                        ? 'Petugas pendaftaran RS Yasmin sedang memeriksa bukti transfer Anda di sistem.'
+                        : 'Pendaftaran tersimpan. Silakan unggah bukti transfer di Portal Pasien paling lambat H-1 jadwal kunjungan agar nomor antrean dapat diterbitkan.')
                   : currentBooking.status === 'dibatalkan' ? 'Mohon maaf, pendaftaran Anda dibatalkan oleh petugas.' : 'Pendaftaran Anda telah resmi disetujui & tercatat di SIMRS.'}
               </p>
             </div>

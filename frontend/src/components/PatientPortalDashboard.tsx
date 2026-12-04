@@ -46,12 +46,66 @@ export default function PatientPortalDashboard({ onExit }: Props) {
   const [selectedBarcodeBooking, setSelectedBarcodeBooking] = useState<any>(null);
   const [isNewTokenModalOpen, setIsNewTokenModalOpen] = useState(false);
   const [newTokenInput, setNewTokenInput] = useState('');
+  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
+  const [uploadBankByBooking, setUploadBankByBooking] = useState<Record<string, string>>({});
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [uploadFeedback, setUploadFeedback] = useState<Record<string, { type: 'success' | 'error'; text: string }>>({});
 
   const API_BASE = import.meta.env.VITE_BACKEND_URL;
 
+  useEffect(() => {
+    fetch(`${API_BASE}/api/banks`)
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setBankAccounts(data);
+      })
+      .catch(() => {});
+  }, [API_BASE]);
+
+  const handleUploadBuktiSusulan = async (bookingId: string, file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadFeedback(prev => ({ ...prev, [bookingId]: { type: 'error', text: 'Ukuran foto maksimal 5 MB.' } }));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      setUploadingId(bookingId);
+      setUploadFeedback(prev => {
+        const next = { ...prev };
+        delete next[bookingId];
+        return next;
+      });
+      try {
+        const token = sessionStorage.getItem('yasmin_patient_token') || sessionStorage.getItem('patient_access_token');
+        const chosenBank = uploadBankByBooking[bookingId] || bankAccounts[0]?.bankName || 'Mandiri';
+        const res = await fetch(`${API_BASE}/api/patient/pendaftaran/${bookingId}/upload-bukti`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            bankTujuan: /^bank\b/i.test(chosenBank) ? chosenBank : `Bank ${chosenBank}`,
+            buktiTransferImage: reader.result
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mengunggah bukti transfer.');
+        setUploadFeedback(prev => ({ ...prev, [bookingId]: { type: 'success', text: 'Bukti transfer berhasil diunggah! Menunggu verifikasi petugas.' } }));
+        await loadPatientBookings();
+      } catch (err: any) {
+        setUploadFeedback(prev => ({ ...prev, [bookingId]: { type: 'error', text: err.message || 'Gagal mengunggah bukti transfer.' } }));
+      } finally {
+        setUploadingId(null);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   // [KUNCI PERBAIKAN 1]: Gunakan noIdentitas untuk memfilter data
   const loadPatientBookings = useCallback(async () => {
-    const token = sessionStorage.getItem('yasmin_patient_token');
+    const token = sessionStorage.getItem('yasmin_patient_token') || sessionStorage.getItem('patient_access_token');
     if (!token) return; // Belum login
     setRefreshing(true);
     try {
@@ -153,7 +207,7 @@ export default function PatientPortalDashboard({ onExit }: Props) {
   const displayRM = !isNIK ? patientIdentifier : 'Proses SIMRS';
 
   const activeBookings = bookings.filter(b => b.status === 'baru' || b.status === 'diverifikasi' || b.status === 'dijadwalkan');
-  const pastBookings = bookings.filter(b => b.status === 'selesai' || b.status === 'dibatalkan');
+  const pastBookings = bookings.filter(b => b.status === 'selesai' || b.status === 'dibatalkan' || b.status === 'tidak_hadir');
 
   // =========================================================
   // 1. LAYAR LOGIN
@@ -327,7 +381,7 @@ export default function PatientPortalDashboard({ onExit }: Props) {
               <Clock className="h-4.5 w-4.5 text-headings" />
               <span>Antrean &amp; Kunjungan Berjalan ({activeBookings.length})</span>
             </h2>
-            <button onClick={() => loadPatientBookings(patientSession.nik)} className="text-xs font-bold text-body-text hover:text-headings flex items-center gap-1 cursor-pointer transition-colors bg-soft-mint px-3 py-1.5 rounded-lg border border-divider">
+            <button onClick={() => loadPatientBookings()} className="text-xs font-bold text-body-text hover:text-headings flex items-center gap-1 cursor-pointer transition-colors bg-soft-mint px-3 py-1.5 rounded-lg border border-divider">
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>Segarkan Status</span>
             </button>
@@ -368,11 +422,20 @@ export default function PatientPortalDashboard({ onExit }: Props) {
                         <span className="block text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-0.5">Jadwal Periksa</span>
                         <strong className="text-headings flex items-center gap-1"><Calendar className="h-3 w-3" /> {b.selectedDate}</strong>
                         <span className="text-body-text mt-0.5 block">{b.selectedTimeSlot}</span>
+                        {b.estimasiLayanan && (
+                          <span className="text-[10px] text-emerald-800 font-bold block mt-0.5">{b.estimasiLayanan}</span>
+                        )}
                       </div>
                       <div className="bg-soft-mint p-2 rounded-xl border border-divider">
                         <span className="block text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-0.5">Pembayaran</span>
                         <strong className="text-body-text flex items-center gap-1"><CreditCard className="h-3 w-3" /> {b.patientType}</strong>
-                        <span className="text-body-text mt-0.5 block">{b.metodePembayaran === 'transfer' ? 'Transfer Bank' : 'Bayar di Loket'}</span>
+                        <span className="text-body-text mt-0.5 block">
+                          {b.metodePembayaran === 'penjamin'
+                            ? 'Penjamin (Rp 0)'
+                            : b.metodePembayaran === 'transfer'
+                              ? 'Transfer Bank'
+                              : 'Bayar di Loket'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -395,10 +458,50 @@ export default function PatientPortalDashboard({ onExit }: Props) {
                         </button>
                       </div>
                     </div>
+                  ) : b.patientType === 'Umum' && b.metodePembayaran === 'transfer' && !b.buktiTransferDikirim && b.status === 'baru' ? (
+                    <div className="pt-2 border-t border-divider space-y-2.5">
+                      <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-[11px] text-amber-900 space-y-2.5">
+                        <div className="font-bold flex items-center gap-1.5">
+                          <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                          <span>Unggah Bukti Transfer (Maksimal H-1 Kunjungan)</span>
+                        </div>
+                        <p className="text-[10px] text-amber-800 leading-relaxed">
+                          Tagihan: <strong>Rp {Number(b.nominalBiaya || 135000).toLocaleString('id-ID')}</strong>. Pilih rekening tujuan &amp; unggah foto struk transfer agar petugas dapat menerbitkan nomor antrean Anda.
+                        </p>
+                        {bankAccounts.length > 0 && (
+                          <select
+                            value={uploadBankByBooking[b.id] || bankAccounts[0]?.bankName || ''}
+                            onChange={(e) => setUploadBankByBooking(prev => ({ ...prev, [b.id]: e.target.value }))}
+                            className="w-full p-2 bg-white border border-amber-300 rounded-xl text-[11px] font-bold text-headings"
+                          >
+                            {bankAccounts.map((bank) => (
+                              <option key={bank.id} value={bank.bankName}>
+                                {bank.bankName} — {bank.accountNumber} (a/n {bank.accountHolder})
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingId === b.id}
+                          onChange={(e) => handleUploadBuktiSusulan(b.id, e.target.files?.[0])}
+                          className="w-full text-[11px] text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#0B4F4A] file:text-white hover:file:bg-[#0E625C] file:cursor-pointer bg-white border border-amber-200 rounded-xl"
+                        />
+                        {uploadingId === b.id && (
+                          <span className="text-[10px] font-bold text-headings block">Mengunggah bukti transfer...</span>
+                        )}
+                        {uploadFeedback[b.id] && (
+                          <span className={`text-[10px] font-bold block ${uploadFeedback[b.id].type === 'success' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                            {uploadFeedback[b.id].text}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   ) : (
                     <div className="pt-2 border-t border-divider">
                       <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[10.5px] text-amber-800 text-center space-y-1">
-                        <span className="font-bold block flex items-center justify-center gap-1"><Clock className="h-3.5 w-3.5" /> Pembayaran Sedang Diverifikasi</span>
+                        <span className="font-bold block flex items-center justify-center gap-1"><Clock className="h-3.5 w-3.5" /> Pendaftaran Sedang Diverifikasi</span>
                         <p className="text-[10px] text-body-text">Kode booking &amp; Barcode check-in akan otomatis terbit di sini begitu disetujui.</p>
                       </div>
                     </div>
@@ -425,7 +528,7 @@ export default function PatientPortalDashboard({ onExit }: Props) {
                     <div className="flex items-center space-x-2">
                       <span className="font-mono font-bold text-[10px] bg-warm-ivory text-body-text px-2 py-0.5 rounded-md border border-divider">{pb.id}</span>
                       <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${pb.status === 'selesai' ? 'bg-blue-100 text-blue-800 border border-yasmin-green' : 'bg-rose-100 text-rose-800 border border-rose-200'}`}>
-                        {pb.status === 'selesai' ? '✓ Selesai Berobat' : '✕ Dibatalkan'}
+                        {pb.status === 'selesai' ? '✓ Selesai Berobat' : pb.status === 'tidak_hadir' ? '✕ Tidak Hadir' : '✕ Dibatalkan'}
                       </span>
                       <span className="text-[10px] text-gray-400 font-mono font-bold flex items-center gap-1"><Calendar className="h-3 w-3" /> {pb.selectedDate}</span>
                     </div>
@@ -458,7 +561,19 @@ export default function PatientPortalDashboard({ onExit }: Props) {
               <p className="text-xs text-body-text leading-tight">Tunjukkan barcode ini ke petugas atau scan di mesin antrean mandiri.</p>
             </div>
             <div className="py-2">
-              <BarcodeCard kodeBooking={selectedBarcodeBooking.kodeBooking} nomorAntrean={selectedBarcodeBooking.antrian} namaPasien={selectedBarcodeBooking.patientName} noRM={selectedBarcodeBooking.noIdentitas || patientRM} dokter={selectedBarcodeBooking.selectedDoctorName || selectedBarcodeBooking.selectedDoctorId} poli={selectedBarcodeBooking.selectedPoli} jadwal={selectedBarcodeBooking.selectedTimeSlot} tanggal={selectedBarcodeBooking.selectedDate} idTiket={selectedBarcodeBooking.id} />
+              <BarcodeCard
+                kodeBooking={selectedBarcodeBooking.kodeBooking}
+                nomorAntrean={selectedBarcodeBooking.antrian}
+                namaPasien={selectedBarcodeBooking.patientName}
+                noRM={selectedBarcodeBooking.noIdentitas || patientSession?.nik}
+                dokter={selectedBarcodeBooking.selectedDoctorName || selectedBarcodeBooking.selectedDoctorId}
+                poli={selectedBarcodeBooking.selectedPoli}
+                jadwal={selectedBarcodeBooking.selectedTimeSlot}
+                tanggal={selectedBarcodeBooking.selectedDate}
+                idTiket={selectedBarcodeBooking.id}
+                estimasiLayanan={selectedBarcodeBooking.estimasiLayanan}
+                metodePembayaran={selectedBarcodeBooking.metodePembayaran}
+              />
             </div>
             <button onClick={() => setSelectedBarcodeBooking(null)} className="w-full py-3 bg-warm-ivory hover:bg-gray-200 text-body-text font-bold rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer border border-divider">Tutup Struk</button>
           </div>

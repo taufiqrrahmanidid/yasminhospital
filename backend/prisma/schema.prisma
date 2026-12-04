@@ -69,6 +69,7 @@ model Pendaftaran {
   antrian                String?
   estimasiLayanan        String?
   simrsPending           Boolean  @default(false)
+  waConfirmationSent     Boolean  @default(false)
   adminNotes             String?  @db.Text
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
@@ -149,7 +150,7 @@ model BankAccount {
   accountHolder String
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime @default(now()) @updatedAt
 }
 
 model Room {
@@ -286,21 +287,26 @@ model KpiRecord {
 model ClinicService {
   id          String   @id @default(uuid())
   name        String
+  category    String?  @default("Unggulan")
   description String?  @db.Text
   image       String?  @db.Text
+  content     Json?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime @default(now()) @updatedAt
 }
 
 model Facility {
   id          String   @id @default(uuid())
   name        String
+  category    String?  @default("all")
+  badge       String?
   description String?  @db.Text
   image       String?  @db.Text
+  content     Json?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime @default(now()) @updatedAt
 }
 
 model CommunityClub {
@@ -309,7 +315,7 @@ model CommunityClub {
   description String?  @db.Text
   content     Json?
   isActive    Boolean  @default(true)
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime @default(now()) @updatedAt
 }
 
 model AuditLog {

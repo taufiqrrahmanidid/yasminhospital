@@ -32,6 +32,7 @@ const STATUS_EDGE: Record<string, string> = {
   dijadwalkan: 'border-l-teal-600',
   selesai: 'border-l-blue-600',
   dibatalkan: 'border-l-rose-500',
+  tidak_hadir: 'border-l-rose-700',
 };
 
 export default function PendaftaranTable({ 
@@ -174,13 +175,23 @@ export default function PendaftaranTable({
                         <Calendar className="h-3 w-3 text-emerald-600 shrink-0" />
                         <span className="text-[11px]">{item.selectedDate} <span className="text-gray-400 mx-0.5">|</span> {item.selectedTimeSlot}</span>
                       </div>
+                      {item.estimasiLayanan && (
+                        <div className="text-[10px] font-semibold text-emerald-700">
+                          {item.estimasiLayanan}
+                        </div>
+                      )}
                     </div>
                   </td>
 
                   {/* 4. PEMBAYARAN & BUKTI TF */}
                   <td className="py-4 px-5 align-top">
                     <div className="space-y-2 flex flex-col items-start">
-                      {isTransfer ? (
+                      {item.metodePembayaran === 'penjamin' || item.patientType !== 'Umum' ? (
+                        <div className="inline-flex items-center space-x-1.5 bg-teal-50 border border-teal-200 text-teal-800 px-2 py-1 rounded text-[10px] font-bold uppercase">
+                          <CreditCard className="h-3 w-3" />
+                          <span>Penjamin ({item.patientType})</span>
+                        </div>
+                      ) : isTransfer ? (
                         <div className="inline-flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 px-2 py-1 rounded text-[10px] font-bold uppercase">
                           <CreditCard className="h-3 w-3" />
                           <span>Transfer Bank</span>
@@ -192,19 +203,20 @@ export default function PendaftaranTable({
                         </div>
                       )}
 
-                      {/* TAMBAHKAN NOMINAL BIAYA DI SINI */}
                       <div className="font-mono font-black text-emerald-700 text-sm">
-                        Rp {((item as any).nominalBiaya || 135000).toLocaleString('id-ID')}
+                        {item.patientType !== 'Umum' || item.metodePembayaran === 'penjamin'
+                          ? 'Rp 0'
+                          : `Rp ${Number(item.nominalBiaya ?? 135000).toLocaleString('id-ID')}`}
                       </div>
                       
                       {/* Lencana Bukti TF Sangat Menonjol */}
-                      {isTransfer && hasFoto && (
+                      {item.patientType === 'Umum' && isTransfer && hasFoto && (
                         <div className="inline-flex items-center space-x-1 bg-emerald-500 text-white px-2 py-0.5 rounded-full text-[9px] font-bold shadow-sm animate-pulse">
                           <Camera className="h-3 w-3" />
                           <span>Cek Bukti TF</span>
                         </div>
                       )}
-                      {isTransfer && !hasFoto && (
+                      {item.patientType === 'Umum' && isTransfer && !hasFoto && (
                         <div className="inline-flex items-center space-x-1 bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full text-[9px] font-bold">
                           <Clock className="h-3 w-3" />
                           <span>Menunggu TF</span>

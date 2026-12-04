@@ -8,12 +8,13 @@ const STYLE: Record<PendaftaranStatus, string> = {
   dijadwalkan: 'text-yasmin-green bg-soft-mint',
   selesai: 'text-deep-teal bg-soft-mint',
   dibatalkan: 'text-emergency bg-emergency/10',
+  tidak_hadir: 'text-rose-800 bg-rose-100',
 };
 
 export default function StatusBadge({ status }: { status: PendaftaranStatus }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLE[status]}`}>
-      {STATUS_LABEL[status]}
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLE[status] || 'text-gray-700 bg-gray-100'}`}>
+      {STATUS_LABEL[status] || status}
     </span>
   );
 }

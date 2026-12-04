@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import type { Pendaftaran, PendaftaranStatus, PendaftaranSource } from './types';
-import { fetchPendaftaranList } from './adminApi';
+import { fetchPendaftaranList, fetchDoctorsForQuota, updateDoctorQuota } from './adminApi';
 import { logoutAdminPendaftaran } from '../../lib/db';
 import PendaftaranTable from './components/PendaftaranTable';
 import PendaftaranDetailDrawer from './components/PendaftaranDetailDrawer';
@@ -20,7 +20,9 @@ import {
   X,
   ShieldCheck,
   ShieldAlert,
-  Send
+  Send,
+  Stethoscope,
+  Calendar
 } from 'lucide-react';
 
 interface Props {
@@ -37,6 +39,8 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
   const [statusFilter, setStatusFilter] = useState<PendaftaranStatus | ''>('');
   const [sourceFilter, setSourceFilter] = useState<PendaftaranSource | ''>('');
   const [filterTfOnly, setFilterTfOnly] = useState(false);
+  const [dailyWindowOnly, setDailyWindowOnly] = useState(false);
+  const [filterDate, setFilterDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selected, setSelected] = useState<Pendaftaran | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -44,6 +48,14 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+
+  // Monitoring Kuota & Tutup/Buka Dokter
+  const [isQuotaModalOpen, setIsQuotaModalOpen] = useState(false);
+  const [doctorsQuotaList, setDoctorsQuotaList] = useState<any[]>([]);
+  const [quotaSearch, setQuotaSearch] = useState('');
+  const [loadingDoctorsQuota, setLoadingDoctorsQuota] = useState(false);
+  const [savingDoctorId, setSavingDoctorId] = useState<string | null>(null);
+  const [quotaEdits, setQuotaEdits] = useState<Record<string, number>>({});
 
   // LISENSI PERANGKAT PC ADMIN (DEVICE LOCK)
   const [isDeviceAuthorized, setIsDeviceAuthorized] = useState<boolean | null>(() => {
@@ -107,24 +119,26 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [genPatientName, setGenPatientName] = useState('');
   const [genPhone, setGenPhone] = useState('');
-  const [genPasscode, setGenPasscode] = useState('');
   const [genDuration, setGenDuration] = useState('3');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<{
     url: string;
     waText: string;
     token: string;
+    passcode?: string;
     expiresAt: string;
   } | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
-  // Load Pendaftaran dari PostgreSQL
+  // Load Pendaftaran dari backend
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoading(true);
     setIsRefreshing(true);
     setError(null);
     try {
-      const data = await fetchPendaftaranList({});
+      const data = await fetchPendaftaranList(
+        dailyWindowOnly ? { dailyWindow: '06-21', date: filterDate } : {}
+      );
       setAllItems(data);
     } catch (err: any) {
       if (err.message.includes('401') || err.message.includes('Autentikasi') || err.message.includes('Gagal mengambil data')) {
@@ -143,7 +157,7 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
       if (!opts?.silent) setLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [dailyWindowOnly, filterDate]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -159,18 +173,16 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
     return () => { if (socket) socket.disconnect(); };
   }, [load]);
 
-  // Auto-generate random 4-digit passcode saat modal dibuka
   const handleOpenLinkModal = () => {
     setGenPatientName('');
     setGenPhone('');
-    setGenPasscode(String(Math.floor(1000 + Math.random() * 9000)));
     setGenDuration('3');
     setGeneratedResult(null);
     setIsCopied(false);
     setIsLinkModalOpen(true);
   };
 
-  // Submit Link Generator
+  // Submit Link Generator (password digenerate otomatis oleh server)
   const handleGenerateLink = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsGenerating(true);
@@ -182,7 +194,6 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
         body: JSON.stringify({
           patientName: genPatientName.trim(),
           phone: genPhone.trim(),
-          passcode: genPasscode.trim(),
           durationHours: Number(genDuration),
           adminEmail
         })
@@ -194,12 +205,56 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
         url: data.registrationUrl,
         waText: data.waTemplate,
         token: data.token,
+        passcode: data.passcode,
         expiresAt: new Date(data.expiresAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
       });
     } catch (err: any) {
       alert('Error: ' + err.message);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleOpenQuotaModal = async () => {
+    setIsQuotaModalOpen(true);
+    setLoadingDoctorsQuota(true);
+    try {
+      const docs = await fetchDoctorsForQuota();
+      setDoctorsQuotaList(docs);
+      const edits: Record<string, number> = {};
+      docs.forEach((d: any) => {
+        edits[d.id] = Number(d.maxQuota) || Number(d.schedule?.quota) || 30;
+      });
+      setQuotaEdits(edits);
+    } catch (err: any) {
+      alert(err.message || 'Gagal memuat daftar dokter.');
+    } finally {
+      setLoadingDoctorsQuota(false);
+    }
+  };
+
+  const handleToggleDoctorClosed = async (doc: any) => {
+    setSavingDoctorId(doc.id);
+    try {
+      const updated = await updateDoctorQuota(doc.id, { isClosed: !doc.isClosed });
+      setDoctorsQuotaList(prev => prev.map(d => d.id === doc.id ? { ...d, isClosed: updated.isClosed } : d));
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSavingDoctorId(null);
+    }
+  };
+
+  const handleSaveDoctorMaxQuota = async (doc: any) => {
+    setSavingDoctorId(doc.id);
+    try {
+      const newQuota = Math.max(1, Number(quotaEdits[doc.id]) || 30);
+      const updated = await updateDoctorQuota(doc.id, { maxQuota: newQuota });
+      setDoctorsQuotaList(prev => prev.map(d => d.id === doc.id ? { ...d, maxQuota: updated.maxQuota } : d));
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSavingDoctorId(null);
     }
   };
 
@@ -314,7 +369,15 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            <button
+              onClick={handleOpenQuotaModal}
+              className="px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs flex items-center space-x-1.5 transition-all cursor-pointer border border-white/20 shadow-sm active:scale-95"
+            >
+              <Stethoscope className="h-4 w-4 text-emerald-300" />
+              <span className="hidden md:inline">Kuota &amp; Status Dokter</span>
+            </button>
+
             <button
               onClick={handleOpenLinkModal}
               className="px-4 py-2.5 bg-warm-orange hover:bg-amber-500 text-headings font-black rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer shadow-md active:scale-95 border-none"
@@ -399,6 +462,26 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 px-3 py-2 bg-soft-mint border border-[#CBD5E1] rounded-2xl text-xs font-bold text-headings cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={dailyWindowOnly}
+                onChange={(e) => setDailyWindowOnly(e.target.checked)}
+                className="rounded accent-[#0B4F4A]"
+              />
+              <Calendar className="h-3.5 w-3.5 text-[#0B4F4A]" />
+              <span>Shift 06:00–21:00</span>
+            </label>
+
+            {dailyWindowOnly && (
+              <input
+                type="date"
+                value={filterDate}
+                onChange={(e) => setFilterDate(e.target.value)}
+                className="px-3 py-2 bg-white border border-emerald-400 rounded-2xl text-xs font-mono font-bold text-headings"
+              />
+            )}
+
             <select
               value={statusFilter}
               onChange={(e) => {
@@ -412,6 +495,7 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
               <option value="diverifikasi">Status: Diverifikasi</option>
               <option value="dijadwalkan">Status: Dijadwalkan</option>
               <option value="selesai">Status: Selesai</option>
+              <option value="tidak_hadir">Status: Tidak Hadir</option>
               <option value="dibatalkan">Status: Dibatalkan</option>
             </select>
 
@@ -519,16 +603,12 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-bold text-body-text uppercase tracking-wider">Sandi Masuk Pasien:</label>
-                    <input
-                      type="text"
-                      required
-                      value={genPasscode}
-                      onChange={(e) => setGenPasscode(e.target.value)}
-                      className="w-full p-3 border border-divider rounded-xl text-xs font-mono font-bold tracking-widest text-headings"
-                    />
+                    <label className="font-bold text-body-text uppercase tracking-wider">Keamanan Sandi:</label>
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] font-semibold text-emerald-800">
+                      Sandi akses pasien digenerate otomatis oleh sistem.
+                    </div>
                   </div>
 
                   <div className="space-y-1">
@@ -572,6 +652,11 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
                   <p className="text-body-text text-[10px]">
                     Token Unik: <code className="font-mono font-bold text-headings">{generatedResult.token}</code> (Aktif s/d {generatedResult.expiresAt} WIB)
                   </p>
+                  {generatedResult.passcode && (
+                    <p className="text-body-text text-[10px]">
+                      Sandi Akses Otomatis: <code className="font-mono font-black text-emerald-900 bg-emerald-100 px-1.5 py-0.5 rounded">{generatedResult.passcode}</code>
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5 text-left">
@@ -606,6 +691,108 @@ export default function AdminPendaftaranDashboard({ adminEmail, onExit }: Props)
               </div>
             )}
 
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MONITORING KUOTA & TUTUP/BUKA PENDAFTARAN DOKTER */}
+      {isQuotaModalOpen && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden text-left border border-divider">
+            <div className="p-5 bg-gradient-to-r from-[#0B4F4A] to-[#147970] text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center space-x-2.5">
+                <Stethoscope className="h-5 w-5 text-emerald-300" />
+                <div>
+                  <h3 className="font-display font-black text-base uppercase tracking-wider">
+                    Monitoring Kuota &amp; Tutup/Buka Dokter
+                  </h3>
+                  <p className="text-[11px] text-white/75">Atur batas kuota harian atau tutup pendaftaran dokter sewaktu-waktu</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsQuotaModalOpen(false)}
+                className="text-white/70 hover:text-white p-1 rounded-full cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-divider bg-[#F8FAF9] shrink-0">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={quotaSearch}
+                  onChange={(e) => setQuotaSearch(e.target.value)}
+                  placeholder="Cari nama dokter atau poliklinik..."
+                  className="w-full pl-9 pr-4 py-2 bg-white border border-divider rounded-xl text-xs font-semibold"
+                />
+              </div>
+            </div>
+
+            <div className="p-4 overflow-y-auto divide-y divide-gray-100 flex-1">
+              {loadingDoctorsQuota ? (
+                <div className="py-12 text-center text-xs text-gray-500 font-bold">Memuat jadwal dokter...</div>
+              ) : (
+                doctorsQuotaList
+                  .filter(d => {
+                    if (!quotaSearch.trim()) return true;
+                    const q = quotaSearch.toLowerCase();
+                    return (
+                      d.name?.toLowerCase().includes(q) ||
+                      d.specialty?.toLowerCase().includes(q) ||
+                      d.subSpecialty?.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((doc) => (
+                    <div key={doc.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-extrabold text-headings text-sm">{doc.name}</span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${doc.isClosed ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {doc.isClosed ? 'Ditutup' : 'Buka'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-gray-500 mt-0.5">
+                          {doc.subSpecialty || doc.specialty} · Jam: {doc.schedule?.hours || '-'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="text-[10px] font-mono font-bold text-gray-500">Kuota:</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={quotaEdits[doc.id] ?? (Number(doc.maxQuota) || 30)}
+                          onChange={(e) => setQuotaEdits(prev => ({ ...prev, [doc.id]: Number(e.target.value) }))}
+                          className="w-16 p-1.5 bg-soft-mint border border-divider rounded-lg text-xs font-mono font-bold text-center"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingDoctorId === doc.id}
+                          onClick={() => handleSaveDoctorMaxQuota(doc)}
+                          className="px-2.5 py-1.5 bg-[#0B4F4A] hover:bg-[#0E625C] text-white rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Simpan
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingDoctorId === doc.id}
+                          onClick={() => handleToggleDoctorClosed(doc)}
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer border disabled:opacity-50 ${
+                            doc.isClosed
+                              ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300'
+                          }`}
+                        >
+                          {doc.isClosed ? 'Buka' : 'Tutup'}
+                        </button>
+                      </div>
+                    </div>
+                  ))
+              )}
+            </div>
           </div>
         </div>
       )}

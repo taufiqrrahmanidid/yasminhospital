@@ -100,6 +100,8 @@ interface Polyclinic {
   name: string;
   status: 'Aktif' | 'Pasif';
   price?: number;
+  isMcu?: boolean;
+  accreditation?: string;
   activeSinceDate?: string;
   inactiveSinceDate?: string;
 }
@@ -341,7 +343,8 @@ type ActiveMenu =
   | 'AUDIT_LOG'
   | 'KATEGORI_SPESIALIS'
   | 'CMS_KOMUNITAS'
-  | 'CMS_FASILITAS';
+  | 'CMS_FASILITAS'
+  | 'CMS_LAYANAN';
 
 const getMenuTitle = (menu: ActiveMenu): string => {
   switch (menu) {
@@ -366,6 +369,7 @@ const getMenuTitle = (menu: ActiveMenu): string => {
     case 'CMS_KOMUNITAS': return 'Manajemen Komunitas & Klub RS';
     case 'LAPORAN_PASIEN': return 'Laporan Saran & Pengaduan Pasien';
     case 'CMS_FASILITAS': return 'Manajemen Fasilitas Umum RS';
+    case 'CMS_LAYANAN': return 'Manajemen Menu Layanan & Pusat Kesehatan';
     case 'PENGATURAN_SISTEM': return 'Konfigurasi Pengaturan API Sistem';
     case 'AUDIT_LOG': return 'Audit Log Aktivitas Sistem';
     default:
@@ -980,7 +984,19 @@ export default function AdminDashboard({
   const [facilities, setFacilities] = useState<any[]>([]);
   const [isFacilityDialogOpen, setIsFacilityDialogOpen] = useState(false);
   const [editingFacility, setEditingFacility] = useState<any>(null);
-  const [newFacilityData, setNewFacilityData] = useState({ name: '', description: '', image: '' });
+  const [newFacilityData, setNewFacilityData] = useState({ name: '', category: 'diagnostic', badge: '', description: '', image: '' });
+
+  // State untuk CMS Menu Layanan
+  const [clinicServices, setClinicServices] = useState<any[]>([]);
+  const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
+  const [editingService, setEditingService] = useState<any>(null);
+  const [newServiceData, setNewServiceData] = useState({
+    name: '',
+    category: 'Spesialisasi',
+    description: '',
+    image: '/assets/images/fasilitas/rsyasminfasilitas_rawatjalan.png',
+    longDesc: ''
+  });
 
   const handleDeleteFeed = async (id: string) => {
     if (await confirmDialog('Hapus postingan ini dari website?')) {
@@ -1066,6 +1082,16 @@ export default function AdminDashboard({
         })
         .catch(err => console.error(err));
     }
+
+    // 6. CMS_LAYANAN block
+    if (activeMenu === 'CMS_LAYANAN') {
+      authenticatedFetch(`${API_BASE}/api/admin/clinic-services`)
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) setClinicServices(data);
+        })
+        .catch(err => console.error(err));
+    }
   }, [activeMenu, adminSession]);
 
   // Fungsi Simpan Artikel
@@ -1124,20 +1150,18 @@ export default function AdminDashboard({
 
       setIsFacilityDialogOpen(false);
       setEditingFacility(null);
-      setNewFacilityData({ name: '', description: '', image: '' });
+      setNewFacilityData({ name: '', category: 'diagnostic', badge: '', description: '', image: '' });
     } catch (err: any) {
       alert(err.message || 'Gagal menyimpan fasilitas.');
     }
   };
 
   const handleDeleteFacility = async (id: string) => {
-    if (!(await confirmDialog('Yakin ingin menghapus fasilitas ini?'))) return;
+    if (!(await confirmDialog('Yakin ingin menghapus fasilitas ini permanen?'))) return;
     try {
       const res = await fetch(`${API_BASE}/api/admin/facilities/${id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: false })
+        method: 'DELETE',
+        credentials: 'include'
       });
       if (!res.ok) throw new Error('Gagal menghapus fasilitas.');
       setFacilities(facilities.filter(f => f.id !== id));
@@ -1177,16 +1201,78 @@ export default function AdminDashboard({
   };
 
   const handleDeleteClub = async (id: string) => {
-    if (!(await confirmDialog('Yakin ingin menghapus komunitas ini?'))) return;
+    if (!(await confirmDialog('Yakin ingin menghapus komunitas ini permanen?'))) return;
     try {
       const res = await fetch(`${API_BASE}/api/admin/community-clubs/${id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: false })
+        method: 'DELETE',
+        credentials: 'include'
       });
       if (!res.ok) throw new Error('Gagal menghapus komunitas.');
       setClubs(clubs.filter(c => c.id !== id));
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  // Fungsi Simpan/Update Menu Layanan
+  const handleSaveService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const isEditing = !!editingService;
+      const url = isEditing ? `${API_BASE}/api/admin/clinic-services/${editingService.id}` : `${API_BASE}/api/admin/clinic-services`;
+      const method = isEditing ? 'PATCH' : 'POST';
+      const existingContent = editingService?.content && typeof editingService.content === 'object' ? editingService.content : {};
+      const payload = {
+        name: newServiceData.name,
+        category: newServiceData.category,
+        description: newServiceData.description,
+        image: newServiceData.image,
+        content: {
+          ...existingContent,
+          shortDesc: newServiceData.description,
+          longDesc: newServiceData.longDesc || newServiceData.description,
+          iconName: existingContent.iconName || 'Activity',
+          benefits: existingContent.benefits || [],
+          features: existingContent.features || []
+        }
+      };
+
+      const res = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan layanan.');
+
+      const listRes = await authenticatedFetch(`${API_BASE}/api/admin/clinic-services`);
+      const listData = await listRes.json();
+      if (Array.isArray(listData)) setClinicServices(listData);
+
+      setIsServiceDialogOpen(false);
+      setEditingService(null);
+      setNewServiceData({
+        name: '',
+        category: 'Spesialisasi',
+        description: '',
+        image: '/assets/images/fasilitas/rsyasminfasilitas_rawatjalan.png',
+        longDesc: ''
+      });
+    } catch (err: any) {
+      alert(err.message || 'Gagal menyimpan menu layanan.');
+    }
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (!(await confirmDialog('Yakin ingin menghapus menu layanan ini permanen?'))) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/clinic-services/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Gagal menghapus menu layanan.');
+      setClinicServices(clinicServices.filter(s => s.id !== id));
     } catch (err: any) {
       alert(err.message);
     }
@@ -1837,13 +1923,17 @@ export default function AdminDashboard({
 
   const handleSaveRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentRoom.name || !currentRoom.class) return alert('Isi nama dan kelas kamar!');
+    if (!currentRoom.class) return alert('Isi kelas / area kamar!');
     try {
       const id = currentRoom.id as string;
-      await saveDocument('rooms', id, currentRoom);
+      const roomPayload = {
+        ...currentRoom,
+        name: currentRoom.class // Versi 1: tampilkan & simpan kelas saja tanpa nama kamar spesifik
+      };
+      await saveDocument('rooms', id, roomPayload);
       const updated = modalType === 'ADD'
-        ? [...rooms, currentRoom as HospitalRoom]
-        : rooms.map(r => r.id === id ? currentRoom as HospitalRoom : r);
+        ? [...rooms, roomPayload as HospitalRoom]
+        : rooms.map(r => r.id === id ? roomPayload as HospitalRoom : r);
       setRooms(updated);
       setIsModalOpen(false);
       alert('Data Kamar berhasil disimpan!');
@@ -1983,7 +2073,7 @@ export default function AdminDashboard({
 
   // Poly crud
   const handleOpenAddPoly = () => {
-    setCurrentPoly({ code: `POL0${polyclinics.length + 1}`, name: '', status: 'Aktif', activeSinceDate: '', inactiveSinceDate: '' });
+    setCurrentPoly({ code: `POL0${polyclinics.length + 1}`, name: '', status: 'Aktif', isMcu: false, accreditation: '', activeSinceDate: '', inactiveSinceDate: '' });
     setModalType('ADD');
     setIsModalOpen(true);
   };
@@ -2666,6 +2756,15 @@ export default function AdminDashboard({
 
                   <button
                     type="button"
+                    onClick={() => selectMenuAndScroll('CMS_LAYANAN')}
+                    className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3 px-4 py-3' : 'justify-center p-3'} rounded-xl text-sm tracking-wide transition-all cursor-pointer ${activeMenu === 'CMS_LAYANAN' ? 'bg-warm-orange text-headings shadow-md scale-[1.02] font-bold' : 'text-teal-100 hover:bg-teal-900/50 hover:text-white font-normal'}`}
+                  >
+                    <Activity className="h-5 w-5 shrink-0" />
+                    {isSidebarExpanded && <span className="truncate">Manajemen Menu Layanan</span>}
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => selectMenuAndScroll('BERITA')}
                     className={`w-full flex items-center ${isSidebarExpanded ? 'space-x-3 px-4 py-3' : 'justify-center p-3'} rounded-xl text-sm tracking-wide transition-all cursor-pointer ${activeMenu === 'BERITA' ? 'bg-warm-orange text-headings shadow-md scale-[1.02] font-bold' : 'text-teal-100 hover:bg-teal-900/50 hover:text-white font-normal'}`}
                   >
@@ -2932,6 +3031,7 @@ export default function AdminDashboard({
                 {activeMenu === 'LAPORAN_PASIEN' && 'Kotak Masuk Saran & Pengaduan Pasien'}
                 {activeMenu === 'CMS_KOMUNITAS' && 'Manajemen Komunitas & Klub RS'}
                 {activeMenu === 'CMS_FASILITAS' && 'Manajemen Fasilitas Umum RS'}
+                {activeMenu === 'CMS_LAYANAN' && 'Manajemen Menu Layanan RS'}
                 {activeMenu === 'KAMAR_RAWAT_INAP' && 'Master Kamar Rawat Inap'}
                 {activeMenu === 'KAMAR_ICU' && 'Master Kamar ICU'}
                 {activeMenu === 'KAMAR_IGD' && 'Master Kamar IGD'}
@@ -4804,13 +4904,13 @@ export default function AdminDashboard({
                     <Building className="h-6 w-6 text-rose-600" />
                     <div>
                       <h3 className="text-lg font-display font-bold text-headings">Manajemen Fasilitas Umum RS</h3>
-                      <p className="text-xs text-gray-600">Atur fasilitas umum yang tampil di halaman publik (misal: Tempat Ibadah Bersih, Foodcourt, Parkir, dll).</p>
+                      <p className="text-xs text-gray-600">Atur fasilitas RS yang tampil di halaman publik.</p>
                     </div>
                   </div>
                   <button
                     onClick={() => {
                       setEditingFacility(null);
-                      setNewFacilityData({ name: '', description: '', image: '' });
+                      setNewFacilityData({ name: '', category: 'diagnostic', badge: '', description: '', image: '' });
                       setIsFacilityDialogOpen(true);
                     }}
                     className="px-4 py-2 bg-yasmin-green hover:bg-deep-teal text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
@@ -4821,16 +4921,29 @@ export default function AdminDashboard({
                 </div>
                 <div className="grid gap-4">
                   {facilities.map(facility => (
-                    <div key={facility.id} className="p-4 border border-divider rounded-xl flex items-center justify-between">
+                    <div key={facility.id} className="p-4 border border-divider rounded-xl flex items-center justify-between gap-4">
                       <div>
-                        <p className="font-bold text-headings">{facility.name}</p>
-                        <p className="text-xs text-gray-500">{facility.description}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-headings">{facility.name}</p>
+                          {facility.badge && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-soft-mint text-deep-teal border border-divider">
+                              {facility.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-0.5">{facility.description}</p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 shrink-0">
                         <button
                           onClick={() => {
                             setEditingFacility(facility);
-                            setNewFacilityData({ name: facility.name, description: facility.description || '', image: facility.image || '' });
+                            setNewFacilityData({
+                              name: facility.name,
+                              category: facility.category || 'diagnostic',
+                              badge: facility.badge || '',
+                              description: facility.description || '',
+                              image: facility.image || ''
+                            });
                             setIsFacilityDialogOpen(true);
                           }}
                           className="text-xs px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200 font-semibold cursor-pointer"
@@ -4848,6 +4961,80 @@ export default function AdminDashboard({
                   ))}
                   {facilities.length === 0 && (
                     <p className="text-center text-xs text-gray-400 py-6">Belum ada data fasilitas umum.</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 15B. KELOLA MENU LAYANAN / PUSAT KESEHATAN */}
+            {activeMenu === 'CMS_LAYANAN' && (
+              <div className="bg-white border border-divider rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 animate-fade-in text-left">
+                <div className="flex items-center justify-between border-b border-divider pb-4">
+                  <div className="flex items-center space-x-3">
+                    <Activity className="h-6 w-6 text-yasmin-green" />
+                    <div>
+                      <h3 className="text-lg font-display font-bold text-headings">Manajemen Menu Layanan &amp; Pusat Kesehatan</h3>
+                      <p className="text-xs text-gray-600">Tambah, ubah, atau hapus layanan rumah sakit yang tampil di halaman Menu Layanan.</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setEditingService(null);
+                      setNewServiceData({
+                        name: '',
+                        category: 'Spesialisasi',
+                        description: '',
+                        image: '/assets/images/fasilitas/rsyasminfasilitas_rawatjalan.png',
+                        longDesc: ''
+                      });
+                      setIsServiceDialogOpen(true);
+                    }}
+                    className="px-4 py-2 bg-yasmin-green hover:bg-deep-teal text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Tambah Menu Layanan</span>
+                  </button>
+                </div>
+                <div className="grid gap-4">
+                  {clinicServices.map(srv => (
+                    <div key={srv.id} className="p-4 border border-divider rounded-xl flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-headings">{srv.name}</p>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-soft-mint text-deep-teal border border-divider">
+                            {srv.category || 'Spesialisasi'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{srv.description}</p>
+                      </div>
+                      <div className="flex gap-2 shrink-0">
+                        <button
+                          onClick={() => {
+                            setEditingService(srv);
+                            setNewServiceData({
+                              name: srv.name || '',
+                              category: srv.category || 'Spesialisasi',
+                              description: srv.description || '',
+                              image: srv.image || '/assets/images/fasilitas/rsyasminfasilitas_rawatjalan.png',
+                              longDesc: srv.content?.longDesc || srv.description || ''
+                            });
+                            setIsServiceDialogOpen(true);
+                          }}
+                          className="text-xs px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200 font-semibold cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteService(srv.id)}
+                          className="text-xs px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100 font-semibold cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {clinicServices.length === 0 && (
+                    <p className="text-center text-xs text-gray-400 py-6">Belum ada data menu layanan.</p>
                   )}
                 </div>
               </div>
@@ -5261,7 +5448,6 @@ export default function AdminDashboard({
                             <tr className="bg-soft-mint border-b border-divider text-xs font-bold text-body-text uppercase tracking-wider select-none">
                               <th className="px-4 py-3 text-center w-12 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">No.</th>
                               <th className="px-4 py-3 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Kelas Kamar</th>
-                              <th className="px-4 py-3 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Nama Kamar</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Jumlah Bed</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Terpakai</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Sisa Bed</th>
@@ -5284,7 +5470,6 @@ export default function AdminDashboard({
                                 >
                                   <td className="px-4 py-3 text-center font-mono text-xs font-bold text-gray-400">{idx + 1}</td>
                                   <td className="px-4 py-3 font-semibold text-headings">{room.class}</td>
-                                  <td className="px-4 py-3 text-body-text font-medium">{room.name}</td>
                                   <td className="px-4 py-3 text-center font-bold text-gray-750 font-mono">{room.capacity}</td>
                                   <td className="px-4 py-3 text-center font-bold text-rose-600 font-mono">{room.occupied}</td>
                                   <td className={`px-4 py-3 text-center font-extrabold font-mono ${sisa > 0 ? 'text-yasmin-green' : 'text-emergency animate-pulse'}`}>{sisa}</td>
@@ -5321,7 +5506,7 @@ export default function AdminDashboard({
                             })}
                             {rooms.filter(r => r.type === 'Rawat Inap').length === 0 && (
                               <tr>
-                                <td colSpan={8} className="px-4 py-8 text-center text-gray-400 text-xs">
+                                <td colSpan={7} className="px-4 py-8 text-center text-gray-400 text-xs">
                                   Belum ada data kamar Rawat Inap. Klik "Tambah Kamar" untuk menambahkan.
                                 </td>
                               </tr>
@@ -5387,7 +5572,6 @@ export default function AdminDashboard({
                             <tr className="bg-soft-mint border-b border-divider text-xs font-bold text-body-text uppercase tracking-wider select-none">
                               <th className="px-4 py-3 text-center w-12 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">No.</th>
                               <th className="px-4 py-3 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Kelas / Unit ICU</th>
-                              <th className="px-4 py-3 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Nama Kamar</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Jumlah Bed</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Terpakai</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Sisa Bed</th>
@@ -5410,7 +5594,6 @@ export default function AdminDashboard({
                                 >
                                   <td className="px-4 py-3 text-center font-mono text-xs font-bold text-gray-400">{idx + 1}</td>
                                   <td className="px-4 py-3 font-semibold text-headings">{room.class}</td>
-                                  <td className="px-4 py-3 text-body-text font-medium">{room.name}</td>
                                   <td className="px-4 py-3 text-center font-bold text-gray-750 font-mono">{room.capacity}</td>
                                   <td className="px-4 py-3 text-center font-bold text-rose-600 font-mono">{room.occupied}</td>
                                   <td className={`px-4 py-3 text-center font-extrabold font-mono ${sisa > 0 ? 'text-yasmin-green' : 'text-emergency animate-pulse'}`}>{sisa}</td>
@@ -5447,7 +5630,7 @@ export default function AdminDashboard({
                             })}
                             {rooms.filter(r => r.type === 'ICU').length === 0 && (
                               <tr>
-                                <td colSpan={8} className="px-4 py-8 text-center text-gray-400 text-xs">
+                                <td colSpan={7} className="px-4 py-8 text-center text-gray-400 text-xs">
                                   Belum ada data kamar ICU. Klik "Tambah Kamar ICU" untuk menambahkan.
                                 </td>
                               </tr>
@@ -5513,7 +5696,6 @@ export default function AdminDashboard({
                             <tr className="bg-soft-mint border-b border-divider text-xs font-bold text-body-text uppercase tracking-wider select-none">
                               <th className="px-4 py-3 text-center w-12 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">No.</th>
                               <th className="px-4 py-3 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Kelas / Area IGD</th>
-                              <th className="px-4 py-3 bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Nama Kamar / Bed</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Jumlah Bed</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Terpakai</th>
                               <th className="px-4 py-3 text-center bg-soft-mint shadow-[0_1px_0_rgba(229,231,235,1)]">Sisa Bed</th>
@@ -5536,7 +5718,6 @@ export default function AdminDashboard({
                                 >
                                   <td className="px-4 py-3 text-center font-mono text-xs font-bold text-gray-400">{idx + 1}</td>
                                   <td className="px-4 py-3 font-semibold text-headings">{room.class}</td>
-                                  <td className="px-4 py-3 text-body-text font-medium">{room.name}</td>
                                   <td className="px-4 py-3 text-center font-bold text-gray-750 font-mono">{room.capacity}</td>
                                   <td className="px-4 py-3 text-center font-bold text-rose-600 font-mono">{room.occupied}</td>
                                   <td className={`px-4 py-3 text-center font-extrabold font-mono ${sisa > 0 ? 'text-yasmin-green' : 'text-emergency animate-pulse'}`}>{sisa}</td>
@@ -6231,36 +6412,58 @@ export default function AdminDashboard({
                     </select>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-body-text uppercase tracking-wider">Biaya Pendaftaran (Rp)</label>
-                    <input
-                      type="number"
-                      value={currentPoly.price !== undefined ? currentPoly.price : 135000}
-                      onChange={(e) => setCurrentPoly({ ...currentPoly, price: Number(e.target.value) })}
-                      className="w-full px-4 py-2 border border-divider rounded-xl text-sm"
-                    />
-                  </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-body-text uppercase tracking-wider">Biaya Pendaftaran (Rp)</label>
+                      <input
+                        type="number"
+                        value={currentPoly.price !== undefined ? currentPoly.price : 135000}
+                        onChange={(e) => setCurrentPoly({ ...currentPoly, price: Number(e.target.value) })}
+                        className="w-full px-4 py-2 border border-divider rounded-xl text-sm"
+                      />
+                    </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-body-text uppercase tracking-wider block font-mono">Aktif Sejak Tanggal</label>
-                      <input
-                        type="date"
-                        value={currentPoly.activeSinceDate || ''}
-                        onChange={(e) => setCurrentPoly({ ...currentPoly, activeSinceDate: e.target.value })}
-                        className="w-full px-4 py-2 border border-divider rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yasmin-green font-mono"
-                      />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                      <label className="flex items-center space-x-2 p-2.5 bg-soft-mint rounded-xl border border-divider cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(currentPoly.isMcu)}
+                          onChange={(e) => setCurrentPoly({ ...currentPoly, isMcu: e.target.checked })}
+                          className="w-4 h-4 rounded text-yasmin-green focus:ring-yasmin-green cursor-pointer"
+                        />
+                        <span className="text-xs font-bold text-headings">Poliklinik MCU (Hanya Umum/Asuransi)</span>
+                      </label>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-body-text uppercase tracking-wider">Akreditasi Poli (jika ada)</label>
+                        <input
+                          type="text"
+                          value={currentPoly.accreditation || ''}
+                          onChange={(e) => setCurrentPoly({ ...currentPoly, accreditation: e.target.value })}
+                          className="w-full px-4 py-2 border border-divider rounded-xl text-sm"
+                          placeholder="Contoh: ISO 9001:2015"
+                        />
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-body-text uppercase tracking-wider block font-mono">Pasif Sejak Tanggal</label>
-                      <input
-                        type="date"
-                        value={currentPoly.inactiveSinceDate || ''}
-                        onChange={(e) => setCurrentPoly({ ...currentPoly, inactiveSinceDate: e.target.value })}
-                        className="w-full px-4 py-2 border border-divider rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yasmin-green font-mono"
-                      />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-body-text uppercase tracking-wider block font-mono">Aktif Sejak Tanggal</label>
+                        <input
+                          type="date"
+                          value={currentPoly.activeSinceDate || ''}
+                          onChange={(e) => setCurrentPoly({ ...currentPoly, activeSinceDate: e.target.value })}
+                          className="w-full px-4 py-2 border border-divider rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yasmin-green font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-body-text uppercase tracking-wider block font-mono">Pasif Sejak Tanggal</label>
+                        <input
+                          type="date"
+                          value={currentPoly.inactiveSinceDate || ''}
+                          onChange={(e) => setCurrentPoly({ ...currentPoly, inactiveSinceDate: e.target.value })}
+                          className="w-full px-4 py-2 border border-divider rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yasmin-green font-mono"
+                        />
+                      </div>
                     </div>
-                  </div>
 
                   <div className="pt-4 border-t border-divider flex justify-end space-x-2">
                     <button
@@ -6532,24 +6735,12 @@ export default function AdminDashboard({
                       <input
                         type="text"
                         value={currentRoom.class || ''}
-                        onChange={(e) => setCurrentRoom({ ...currentRoom, class: e.target.value })}
+                        onChange={(e) => setCurrentRoom({ ...currentRoom, class: e.target.value, name: e.target.value })}
                         className="w-full px-4 py-2 border border-divider rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yasmin-green font-semibold"
-                        placeholder="Contoh: Kelas I, VIP, ICU Utama, Area Red Zone"
+                        placeholder="Contoh: Kelas 1, VIP, ICU Utama, Area Red Zone"
                         required
                       />
                     </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-body-text uppercase tracking-wider">Nama Kamar / No. Bed</label>
-                    <input
-                      type="text"
-                      value={currentRoom.name || ''}
-                      onChange={(e) => setCurrentRoom({ ...currentRoom, name: e.target.value })}
-                      className="w-full px-4 py-2 border border-divider rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yasmin-green font-semibold"
-                      placeholder="Contoh: Ruang Melati Bed 1A, Bed ICU 04"
-                      required
-                    />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -6746,7 +6937,21 @@ export default function AdminDashboard({
             <form onSubmit={handleSaveFacility} className="space-y-4 text-left">
               <div>
                 <label className="text-xs font-bold block mb-1">Nama Fasilitas</label>
-                <input required value={newFacilityData.name} onChange={e => setNewFacilityData({ ...newFacilityData, name: e.target.value })} className="w-full p-3 border rounded-xl text-sm" placeholder="Contoh: Musholla Al-Ikhlas" />
+                <input required value={newFacilityData.name} onChange={e => setNewFacilityData({ ...newFacilityData, name: e.target.value })} className="w-full p-3 border rounded-xl text-sm" placeholder="Contoh: Poliklinik Rawat Jalan" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold block mb-1">Kategori</label>
+                  <select value={newFacilityData.category} onChange={e => setNewFacilityData({ ...newFacilityData, category: e.target.value })} className="w-full p-3 border rounded-xl text-sm bg-white">
+                    <option value="diagnostic">Penunjang Medis</option>
+                    <option value="emergency">Gawat Darurat</option>
+                    <option value="inpatient">Rawat Inap</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold block mb-1">Badge Label</label>
+                  <input value={newFacilityData.badge} onChange={e => setNewFacilityData({ ...newFacilityData, badge: e.target.value })} className="w-full p-3 border rounded-xl text-sm" placeholder="Contoh: 24 JAM" />
+                </div>
               </div>
               <div>
                 <label className="text-xs font-bold block mb-1">Deskripsi Fasilitas</label>
@@ -6754,6 +6959,42 @@ export default function AdminDashboard({
               </div>
               <div className="flex justify-end gap-2 pt-4">
                 <button type="button" onClick={() => setIsFacilityDialogOpen(false)} className="px-4 py-2 bg-gray-100 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
+                <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold cursor-pointer">Simpan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MENU LAYANAN */}
+      {isServiceDialogOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 animate-fade-in">
+            <h3 className="text-lg font-bold mb-4 text-headings">{editingService ? 'Edit Menu Layanan' : 'Tambah Menu Layanan'}</h3>
+            <form onSubmit={handleSaveService} className="space-y-4 text-left">
+              <div>
+                <label className="text-xs font-bold block mb-1">Nama Layanan</label>
+                <input required value={newServiceData.name} onChange={e => setNewServiceData({ ...newServiceData, name: e.target.value })} className="w-full p-3 border rounded-xl text-sm" placeholder="Contoh: Clinic Skincare" />
+              </div>
+              <div>
+                <label className="text-xs font-bold block mb-1">Kategori</label>
+                <select value={newServiceData.category} onChange={e => setNewServiceData({ ...newServiceData, category: e.target.value })} className="w-full p-3 border rounded-xl text-sm bg-white">
+                  <option value="Unggulan">Unggulan</option>
+                  <option value="Spesialisasi">Spesialisasi</option>
+                  <option value="Wellness">Wellness</option>
+                  <option value="Fasilitas">Fasilitas</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold block mb-1">Deskripsi Singkat</label>
+                <textarea required value={newServiceData.description} onChange={e => setNewServiceData({ ...newServiceData, description: e.target.value })} className="w-full p-3 border rounded-xl text-sm" rows={3} placeholder="Ringkasan layanan..." />
+              </div>
+              <div>
+                <label className="text-xs font-bold block mb-1">Detail Lengkap</label>
+                <textarea value={newServiceData.longDesc} onChange={e => setNewServiceData({ ...newServiceData, longDesc: e.target.value })} className="w-full p-3 border rounded-xl text-sm" rows={4} placeholder="Penjelasan lengkap layanan..." />
+              </div>
+              <div className="flex justify-end gap-2 pt-4">
+                <button type="button" onClick={() => setIsServiceDialogOpen(false)} className="px-4 py-2 bg-gray-100 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
                 <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold cursor-pointer">Simpan</button>
               </div>
             </form>
